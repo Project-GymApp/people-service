@@ -1,0 +1,178 @@
+package com.virtue.people.domain.person;
+
+import com.virtue.people.api.error.ApiException;
+import com.virtue.people.domain.client.Client;
+import com.virtue.people.domain.client.ClientRepository;
+import com.virtue.people.domain.position.Position;
+import com.virtue.people.domain.position.PositionRepository;
+import com.virtue.people.domain.staff.Staff;
+import com.virtue.people.domain.staff.StaffRepository;
+import com.virtue.people.persistence.TenantScope;
+import com.virtue.people.security.TenantContext;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * What other services are allowed to learn about a person.
+ *
+ * <p>Deliberately narrower than the tenant-facing view: identity, status,
+ * display name, main branch, and an employee's job title. Never a document,
+ * contact detail, address, emergency contact, observation or custom field value
+ * (spec FR-093). Enrolling someone does not require knowing their address, and a
+ * platform where every service holds every detail is one leak away from holding
+ * it publicly.
+ *
+ * <p>These are projections built by hand rather than serialised entities.
+ * Serialising an entity is precisely how a field added next year escapes into a
+ * contract nobody re-read.
+ */
+@Service
+public class PeopleDirectory {
+
+    private final PersonRepository people;
+    private final ClientRepository clients;
+    private final StaffRepository staff;
+    private final PositionRepository positions;
+    private final TenantScope tenantScope;
+
+    public PeopleDirectory(PersonRepository people, ClientRepository clients,
+            StaffRepository staff, PositionRepository positions, TenantScope tenantScope) {
+        this.people = people;
+        this.clients = clients;
+        this.staff = staff;
+        this.positions = positions;
+        this.tenantScope = tenantScope;
+    }
+
+    /**
+     * Contract C1 — resolve a login identifier at sign-in.
+     *
+     * <p>Carries no secret in either direction: this service holds none, and Auth
+     * verifies the password against its own store. The answer is the same shape
+     * whether or not the identifier exists, so the contract cannot be used to
+     * discover who has an account (spec FR-091).
+     *
+     * <p>The tenant comes from the request body: the caller has no session yet,
+     * which is the whole point of the call.
+     */
+    @Transactional(readOnly = true)
+    public LoginIdentity resolveLogin(UUID tenantId, String email) {
+        tenantScope.adopt(tenantId);
+
+        Optional<Person> person = people.findByTenantAndEmail(tenantId, email);
+        if (person.isEmpty()) {
+            return LoginIdentity.notFound();
+        }
+
+        Optional<Staff> profile = staff.findByUserIdAndTenantId(person.get().getId(), tenantId);
+        // A null staffId is how Auth learns this person cannot sign in:
+        // credentials exist only for employees (001 FR-221a). The employee
+        // status alone is enough for its decision, because no profile can be
+        // active under an inactive person (spec FR-009).
+        return new LoginIdentity(true, person.get().getId(),
+                profile.map(Staff::getId).orElse(null),
+                profile.map(p -> p.getStatus().name()).orElse(null));
+    }
+
+    /** Contract C2 — a client, as another service is allowed to see them. */
+    @Transactional(readOnly = true)
+    public PersonSummary clientSummary(UUID clientId) {
+        UUID tenantId = TenantContext.require();
+        Client client = clients.findByIdAndTenantId(clientId, tenantId)
+                .orElseThrow(() -> ApiException.notFound("That client"));
+        Person person = requirePerson(client.getUserId(), tenantId);
+
+        return PersonSummary.ofClient(client, person);
+    }
+
+    /** Contract C2 — an employee, likewise. */
+    @Transactional(readOnly = true)
+    public PersonSummary staffSummary(UUID staffId) {
+        UUID tenantId = TenantContext.require();
+        Staff profile = staff.findByIdAndTenantId(staffId, tenantId)
+                .orElseThrow(() -> ApiException.notFound("That employee"));
+        Person person = requirePerson(profile.getUserId(), tenantId);
+        String positionName = positions.findByIdAndTenantId(profile.getPositionId(), tenantId)
+                .map(Position::getName)
+                .orElse(null);
+
+        return PersonSummary.ofStaff(profile, person, positionName);
+    }
+
+    /**
+     * Contract C3 — many at once, because Reporting listing a hundred payments
+     * should not make a hundred calls across a service boundary.
+     *
+     * <p>Unknown identifiers are omitted rather than raising: a report naming a
+     * record this gym cannot see is a report with a gap, not a failure.
+     */
+    @Transactional(readOnly = true)
+    public BulkSummaries summaries(List<UUID> clientIds, List<UUID> staffIds) {
+        UUID tenantId = TenantContext.require();
+
+        List<Client> foundClients = clientIds == null || clientIds.isEmpty()
+                ? List.of()
+                : clients.findByTenantIdAndIdIn(tenantId, clientIds);
+        List<Staff> foundStaff = staffIds == null || staffIds.isEmpty()
+                ? List.of()
+                : staff.findByTenantIdAndIdIn(tenantId, staffIds);
+
+        Map<UUID, Person> byId = people.findAllById(
+                        java.util.stream.Stream.concat(
+                                        foundClients.stream().map(Client::getUserId),
+                                        foundStaff.stream().map(Staff::getUserId))
+                                .distinct()
+                                .toList()).stream()
+                .collect(Collectors.toMap(Person::getId, Function.identity()));
+
+        Map<UUID, String> positionNames = positions.findByTenantIdOrderByNameAsc(tenantId).stream()
+                .collect(Collectors.toMap(Position::getId, Position::getName));
+
+        return new BulkSummaries(
+                foundClients.stream()
+                        .map(client -> PersonSummary.ofClient(client, byId.get(client.getUserId())))
+                        .toList(),
+                foundStaff.stream()
+                        .map(profile -> PersonSummary.ofStaff(profile, byId.get(profile.getUserId()),
+                                positionNames.get(profile.getPositionId())))
+                        .toList());
+    }
+
+    private Person requirePerson(UUID userId, UUID tenantId) {
+        return people.findByIdAndTenantId(userId, tenantId)
+                .orElseThrow(() -> ApiException.notFound("That person"));
+    }
+
+    /** No secret, in either direction. */
+    public record LoginIdentity(boolean found, UUID userId, UUID staffId, String staffStatus) {
+
+        static LoginIdentity notFound() {
+            return new LoginIdentity(false, null, null, null);
+        }
+    }
+
+    public record PersonSummary(UUID clientId, UUID staffId, UUID userId, String displayName,
+            String status, UUID mainBranchId, String positionName) {
+
+        static PersonSummary ofClient(Client client, Person person) {
+            return new PersonSummary(client.getId(), null, client.getUserId(),
+                    person == null ? null : person.displayName(),
+                    client.getStatus().name(), client.getMainBranchId(), null);
+        }
+
+        static PersonSummary ofStaff(Staff profile, Person person, String positionName) {
+            return new PersonSummary(null, profile.getId(), profile.getUserId(),
+                    person == null ? null : person.displayName(),
+                    profile.getStatus().name(), profile.getMainBranchId(), positionName);
+        }
+    }
+
+    public record BulkSummaries(List<PersonSummary> clients, List<PersonSummary> staff) {
+    }
+}

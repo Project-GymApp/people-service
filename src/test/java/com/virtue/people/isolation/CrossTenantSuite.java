@@ -145,6 +145,15 @@ class CrossTenantSuite extends IntegrationTestBase {
                 MockMvcRequestBuilders.post("/api/v1/people/{id}/deactivate", ownerOfB.userId())
                         .header("Authorization", tokenFor(gymA, "users.update"))));
 
+        // US5: the remaining internal contracts, asked with gym A's tenant about
+        // gym B's records.
+        attempts.add(new Attempt("C2 client summary",
+                MockMvcRequestBuilders.get("/internal/v1/clients/{id}/summary", clientOfB)
+                        .header(InternalTenantFilter.TENANT_HEADER, gymA.toString())));
+        attempts.add(new Attempt("C2 employee summary",
+                MockMvcRequestBuilders.get("/internal/v1/staff/{id}/summary", ownerOfB.staffId())
+                        .header(InternalTenantFilter.TENANT_HEADER, gymA.toString())));
+
         return attempts;
     }
 

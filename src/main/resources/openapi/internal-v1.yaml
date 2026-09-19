@@ -1,0 +1,244 @@
+openapi: 3.1.0
+info:
+  title: People Service — Service-to-Service API
+  version: 1.0.0
+  description: |
+    The four contracts 001 FR-250 assigns to this service. Read-only, safe to
+    retry, and served on the private network only — never through the
+    client-facing gateway.
+
+    **Every call names its tenant explicitly.** None of the callers has a session
+    to forward: Auth resolves a login identifier *before* a session exists, and
+    Organization confirms an employee during provisioning, where no staff session
+    for that tenant can exist at all. C1 carries the tenant in its body; the rest
+    require `X-Virtue-Tenant-Id`. A request without it is refused with 400 —
+    never defaulted, because a default is an unscoped read with extra steps.
+
+    Amends 001, which showed C2, C3 and C4 with no tenant while its own text said
+    they return "not found or not in this tenant".
+
+    **No secret travels in either direction.** This service holds none: passwords,
+    hashes and reset secrets belong to the Auth Service (001 FR-221).
+
+servers:
+  - url: http://people-service:8082
+    description: Private network only.
+
+paths:
+  /internal/v1/people/resolve-login:
+    post:
+      summary: C1 — resolve a login identifier
+      description: |
+        Always answers 200, whether or not anyone holds that identifier, so the
+        contract cannot be used to discover who has an account. Auth turns both a
+        `found: false` and a failed password check into the same "invalid
+        credentials".
+
+        `staffId` is null when the person holds no employee profile, and Auth
+        then refuses sign-in: credentials exist only for employees.
+        `staffStatus` alone is sufficient, because no profile can be active under
+        an inactive person.
+
+        Attempt counting and throttling belong to Auth, which owns the counters.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tenantId, email]
+              properties:
+                tenantId:
+                  type: string
+                  format: uuid
+                email:
+                  type: string
+      responses:
+        '200':
+          description: The answer, found or not.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginIdentity'
+
+  /internal/v1/clients/{clientId}/summary:
+    get:
+      summary: C2 — a client, as another service may see them
+      parameters:
+        - $ref: '#/components/parameters/TenantHeader'
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonSummary'
+        '400':
+          description: The tenant header is missing or malformed.
+        '404':
+          description: Unknown, or not in this tenant — indistinguishable.
+
+  /internal/v1/staff/{staffId}/summary:
+    get:
+      summary: C2 — an employee, likewise
+      parameters:
+        - $ref: '#/components/parameters/TenantHeader'
+        - name: staffId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The summary, including the job title name.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonSummary'
+        '404':
+          description: Unknown, or not in this tenant.
+
+  /internal/v1/people/summaries:
+    post:
+      summary: C3 — many summaries at once
+      description: |
+        At most 500 identifiers per request. Unknown ones are omitted rather than
+        raising: a report naming a record this gym cannot see has a gap, not a
+        failure.
+      parameters:
+        - $ref: '#/components/parameters/TenantHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clientIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                staffIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          description: Whatever of the requested identifiers this gym holds.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  clients:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PersonSummary'
+                  staff:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PersonSummary'
+        '422':
+          description: More than 500 identifiers were requested.
+
+  /internal/v1/staff/{staffId}/active:
+    get:
+      summary: C4 — confirm an employee exists and is active
+      parameters:
+        - $ref: '#/components/parameters/TenantHeader'
+        - name: staffId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The employee.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActiveEmployee'
+        '404':
+          description: Unknown, or not in this tenant.
+
+components:
+  parameters:
+    TenantHeader:
+      name: X-Virtue-Tenant-Id
+      in: header
+      required: true
+      description: The gym whose records this call may see. Never defaulted.
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    LoginIdentity:
+      type: object
+      required: [found]
+      properties:
+        found:
+          type: boolean
+        userId:
+          type: [string, 'null']
+          format: uuid
+        staffId:
+          type: [string, 'null']
+          format: uuid
+          description: Null when the person holds no employee profile.
+        staffStatus:
+          type: [string, 'null']
+          enum: [ACTIVE, INACTIVE, null]
+
+    PersonSummary:
+      type: object
+      description: |
+        Deliberately narrow. Carries no document, contact detail, address,
+        emergency contact, observation or custom field value — a service
+        validating an enrollment has no need of them, and a platform where every
+        service holds every detail is one leak away from holding it publicly.
+      required: [userId, displayName, status]
+      properties:
+        clientId:
+          type: [string, 'null']
+          format: uuid
+        staffId:
+          type: [string, 'null']
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+        mainBranchId:
+          type: [string, 'null']
+          format: uuid
+        positionName:
+          type: [string, 'null']
+          description: The employee's job title. Grants nothing.
+
+    ActiveEmployee:
+      type: object
+      required: [staffId, userId, active]
+      properties:
+        staffId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        active:
+          type: boolean
