@@ -162,6 +162,12 @@ class CrossTenantSuite extends IntegrationTestBase {
                         .content("{\"targetBranchId\":\"" + FakeOrganization.active()
                                 + "\",\"clientIds\":[\"" + clientOfB + "\"]}")));
 
+        // US6: the gym's own fields.
+        attempts.add(new Attempt("deactivate another gym's field",
+                MockMvcRequestBuilders.post("/api/v1/person-fields/{id}/deactivate",
+                                UUID.randomUUID())
+                        .header("Authorization", tokenFor(gymA, "user_fields.write"))));
+
         return attempts;
     }
 

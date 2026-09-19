@@ -10,6 +10,7 @@ import com.virtue.people.domain.client.ClientService;
 import com.virtue.people.domain.client.ClientService.ClientChanges;
 import com.virtue.people.domain.client.ClientService.NewClient;
 import com.virtue.people.domain.client.ClientService.Registration;
+import com.virtue.people.domain.field.PersonFieldService;
 import com.virtue.people.domain.person.ActivationStatus;
 import com.virtue.people.domain.person.MainBranchService;
 import jakarta.validation.Valid;
@@ -46,12 +47,14 @@ public class ClientController {
     private final ClientService clients;
     private final ClientSearchService search;
     private final MainBranchService mainBranch;
+    private final PersonFieldService fields;
 
     public ClientController(ClientService clients, ClientSearchService search,
-            MainBranchService mainBranch) {
+            MainBranchService mainBranch, PersonFieldService fields) {
         this.clients = clients;
         this.search = search;
         this.mainBranch = mainBranch;
+        this.fields = fields;
     }
 
     @PostMapping
@@ -62,11 +65,17 @@ public class ClientController {
         // would hold a database lock open across the network (spec FR-105).
         UUID branchId = mainBranch.validate(request.mainBranchId());
 
-        return clients.register(new NewClient(request.documentType(), request.documentNumber(),
+        Registration registration = clients.register(new NewClient(request.documentType(), request.documentNumber(),
                 request.firstName(), request.lastName(), request.birthDate(), request.gender(),
                 request.email(), request.phone(), request.address(), request.city(),
                 request.emergencyContactName(), request.emergencyContactPhone(), request.notes()),
                 branchId);
+
+        // Required fields are enforced at registration, which is the operation
+        // that presents them — people registered before a field became required
+        // stay valid (spec FR-042).
+        fields.record(registration.userId(), request.customFields(), true);
+        return registration;
     }
 
     @GetMapping
@@ -97,6 +106,7 @@ public class ClientController {
                 request.firstName(), request.lastName(), request.birthDate(), request.gender(),
                 request.email(), request.phone(), request.address(), request.city(),
                 request.emergencyContactName(), request.emergencyContactPhone(), request.notes()));
+        fields.record(clients.find(clientId).userId(), request.customFields(), false);
         return clients.find(clientId);
     }
 
@@ -138,7 +148,9 @@ public class ClientController {
             UUID mainBranchId,
             String emergencyContactName,
             String emergencyContactPhone,
-            String notes) {
+            String notes,
+            /* What the gym asks that Virtue does not ship (spec FR-040). */
+            java.util.Map<String, String> customFields) {
     }
 
     public record UpdateClientRequest(
@@ -154,7 +166,8 @@ public class ClientController {
             String city,
             String emergencyContactName,
             String emergencyContactPhone,
-            String notes) {
+            String notes,
+            java.util.Map<String, String> customFields) {
     }
 
     public record MainBranchRequest(@NotNull UUID branchId) {

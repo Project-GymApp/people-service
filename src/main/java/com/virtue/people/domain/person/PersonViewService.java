@@ -3,6 +3,7 @@ package com.virtue.people.domain.person;
 import com.virtue.people.api.error.ApiException;
 import com.virtue.people.domain.client.Client;
 import com.virtue.people.domain.client.ClientRepository;
+import com.virtue.people.domain.field.PersonFieldService;
 import com.virtue.people.domain.person.PersonView.Profile;
 import com.virtue.people.domain.staff.Staff;
 import com.virtue.people.domain.staff.StaffRepository;
@@ -18,12 +19,14 @@ public class PersonViewService {
     private final PersonRepository people;
     private final ClientRepository clients;
     private final StaffRepository staff;
+    private final PersonFieldService fields;
 
     public PersonViewService(PersonRepository people, ClientRepository clients,
-            StaffRepository staff) {
+            StaffRepository staff, PersonFieldService fields) {
         this.people = people;
         this.clients = clients;
         this.staff = staff;
+        this.fields = fields;
     }
 
     @Transactional(readOnly = true)
@@ -42,7 +45,8 @@ public class PersonViewService {
         return new PersonView(person.getId(), person.getDocumentType(), person.getDocumentNumber(),
                 person.getFirstName(), person.getLastName(), person.getBirthDate(),
                 person.getGender(), person.getEmail(), person.getPhone(), person.getAddress(),
-                person.getCity(), person.getStatus(), clientProfile, staffProfile);
+                person.getCity(), person.getStatus(), clientProfile, staffProfile,
+                fields.valuesFor(userId));
     }
 
     private static Profile asProfile(Client client) {
