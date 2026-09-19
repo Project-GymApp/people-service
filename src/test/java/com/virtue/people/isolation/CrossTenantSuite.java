@@ -124,6 +124,27 @@ class CrossTenantSuite extends IntegrationTestBase {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"branchId\":\"" + FakeOrganization.active() + "\"}")));
 
+        // US3: employees and job titles.
+        attempts.add(new Attempt("read an employee",
+                MockMvcRequestBuilders.get("/api/v1/staff/{id}", ownerOfB.staffId())
+                        .header("Authorization", tokenFor(gymA, "staff.read"))));
+        attempts.add(new Attempt("deactivate an employee",
+                MockMvcRequestBuilders.post("/api/v1/staff/{id}/deactivate", ownerOfB.staffId())
+                        .header("Authorization", tokenFor(gymA, "staff.update"))));
+        attempts.add(new Attempt("read a job title",
+                MockMvcRequestBuilders.get("/api/v1/positions/{id}", ownerOfB.positionId())
+                        .header("Authorization", tokenFor(gymA, "positions.read"))));
+        attempts.add(new Attempt("deactivate a job title",
+                MockMvcRequestBuilders.post("/api/v1/positions/{id}/deactivate",
+                                ownerOfB.positionId())
+                        .header("Authorization", tokenFor(gymA, "positions.write"))));
+        attempts.add(new Attempt("read a person",
+                MockMvcRequestBuilders.get("/api/v1/people/{id}", ownerOfB.userId())
+                        .header("Authorization", tokenFor(gymA, "users.read"))));
+        attempts.add(new Attempt("deactivate a person",
+                MockMvcRequestBuilders.post("/api/v1/people/{id}/deactivate", ownerOfB.userId())
+                        .header("Authorization", tokenFor(gymA, "users.update"))));
+
         return attempts;
     }
 
