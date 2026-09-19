@@ -66,6 +66,13 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    # The broker being unreachable must not take this service out of rotation.
+    # Events accumulate in the outbox and drain when it returns (spec FR-081);
+    # reporting DOWN would make an orchestrator stop routing gym traffic to a
+    # service that is perfectly able to serve it.
+    rabbit:
+      enabled: false
 
 virtue:
   # Token verification only. This service never issues a token and never calls

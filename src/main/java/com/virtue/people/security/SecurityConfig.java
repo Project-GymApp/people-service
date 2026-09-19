@@ -10,6 +10,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import org.springframework.context.annotation.Bean;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -68,8 +69,28 @@ public class SecurityConfig {
                 .build();
     }
 
+    /**
+     * The management port, on its own chain.
+     *
+     * <p>It is not published outside the trusted network, and nothing that scrapes
+     * metrics or probes readiness carries a staff session token. Leaving it on the
+     * application chain meant an orchestrator's probe answering 401, which reads
+     * as "unhealthy" to everything that asks.
+     */
     @Bean
     @Order(2)
+    public SecurityFilterChain managementFilterChain(HttpSecurity http,
+            @Value("${management.server.port:8182}") int managementPort) throws Exception {
+        return http
+                .securityMatcher(request -> request.getLocalPort() == managementPort)
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .build();
+    }
+
+    @Bean
+    @Order(3)
     public SecurityFilterChain applicationFilterChain(HttpSecurity http,
             TenantAuthenticationFilter tenantFilter,
             InternalTenantFilter internalTenantFilter) throws Exception {

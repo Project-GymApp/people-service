@@ -1,0 +1,104 @@
+# People Service
+
+Every person a gym knows, and the roles they play there: gym member, employee,
+or both. The authority for personal identity inside a tenant.
+
+**It holds no credential material of any kind.** No password, no hash, no reset
+secret, no last-sign-in timestamp. This service owns who a person *is*; the Auth
+Service owns how they prove it. `NoCredentialMaterialTest` and an ArchUnit rule
+fail the build if that ever stops being true.
+
+Specification: [`specs/003-people-service`](../../specs/003-people-service) in
+the Virtue SaaS repository.
+
+## Running it
+
+```bash
+./mvnw spring-boot:run
+```
+
+Spring Boot's Docker Compose support starts PostgreSQL and RabbitMQ from
+`compose.yaml`; Flyway creates each table with its row-level security policy and
+the status triggers.
+
+### Three ports
+
+| Port | Serves | Who calls it |
+|------|--------|--------------|
+| 8082 | `/api/v1/**`, `/internal/v1/**` | gym staff through the gateway; other services on the private network |
+| 9082 | `/operator/v1/**` | Virtue operations only, by static credential |
+| 8182 | `/actuator/**` | orchestration and metrics |
+
+8082 is not a free choice: `organization-service` already ships a client
+defaulting to `http://people-service:8082`.
+
+The operator port is separate rather than a path prefix so that "not publicly
+exposed" is something infrastructure enforces, not something configuration
+promises. It refuses any staff session token, whatever permissions it carries.
+
+## Two database roles, and why it matters
+
+| Role | Rights |
+|------|--------|
+| `virtue_people_owner` | owns the tables, runs Flyway |
+| `virtue_people_app` | `SELECT`/`INSERT`/`UPDATE`. **Not** owner, **not** superuser, **no** `BYPASSRLS`, **no** `DELETE` |
+
+**Granting `BYPASSRLS` to the application role removes every isolation guarantee
+in this service and breaks no functional test.** `DatabaseRoleTest` asserts its
+absence because nothing else would notice.
+
+Withholding `DELETE` makes Constitution VII structural: nothing here is ever
+destroyed, and a stray delete fails at the database rather than succeeding
+quietly.
+
+The migration creates the role only if it does not exist and never resets an
+existing password — correct, so a migration cannot overwrite a production
+credential, but surprising if you reuse a database volume with a new password.
+
+## Two things this service needed that 002 did not
+
+**Uniqueness is checked outside row-level security.** A unique index sees every
+row in the table, including the ones the current tenant's policy hides. A global
+index on `lower(email)` would refuse a registration in one gym because another
+gym holds that address — disclosing a person through an error message. Every
+unique index here is led by `tenant_id`, which makes the collision
+unrepresentable rather than merely hidden.
+
+**The person/profile status invariant is a security property.** Contract C1
+reports only the employee profile's status, and Auth trusts it to decide who may
+sign in, so an employee profile left active under a deactivated person is a
+sign-in bypass — one every functional test would pass. Deferred constraint
+triggers in `V7__person_status_invariant.sql` make it impossible at the database;
+the rule is also stated in `domain/person`, where it can explain itself.
+
+## Testing
+
+```bash
+./mvnw verify
+```
+
+PostgreSQL is required — row-level security, tenant-led unique indexes and
+deferred constraint triggers have no in-memory equivalent, so there is nothing to
+substitute.
+
+If Testcontainers cannot reach your Docker (Docker Desktop 29 on Windows proxies
+its named pipes in a way the client rejects), start a database yourself and name
+it:
+
+```bash
+docker compose up -d postgres
+TEST_DB_URL="jdbc:postgresql://localhost:5433/people" TEST_DB_OWNER=virtue_people_owner TEST_DB_OWNER_PASSWORD=local_dev_only ./mvnw verify
+```
+
+The suite runs with **no** Auth, no Membership and Billing, no Audit and no
+message broker. That is deliberate: this service must start and serve with
+nothing else running, and only branch assignment degrades.
+
+## What it does not do
+
+- **Issue or verify credentials.** Auth (004).
+- **Assign roles or permissions.** Auth. A job title grants nothing, and
+  `NoAuthorizationSurfaceTest` checks the live routing table to keep it that way.
+- **Store membership, charge or payment history.** Membership and Billing owns
+  it; a copy here would be a second source of truth.
+- **Delete anything.**

@@ -1,0 +1,584 @@
+openapi: 3.1.0
+info:
+  title: People Service — Tenant-facing API
+  version: 1.0.0
+  description: |
+    Everything a gym's own staff do with the people it knows: members, employees,
+    job titles, and the fields the gym decided to add.
+
+    **The tenant is never in a request.** It comes from the verified session
+    token and from nowhere else — a path, query or body value is caller-supplied
+    and forgeable (spec FR-060).
+
+    **Nothing here deletes.** People, profiles, job titles and fields change
+    state; a member who leaves becomes inactive and keeps every detail recorded
+    about them, because the gym's history of them is the point (Constitution
+    VII). The permission catalog contains `users.delete` and `clients.delete`;
+    no operation in this service implements either.
+
+    **Every operation checks its own permission**, on this service's authority,
+    having verified the token locally. No edge or gateway is trusted to have
+    checked first (001 FR-224). The operation-to-code table lives in
+    `specs/003-people-service/contracts/README.md`.
+
+servers:
+  - url: http://localhost:8082
+
+security:
+  - staffSession: []
+
+paths:
+  /api/v1/clients:
+    post:
+      summary: Register a client
+      description: |
+        Creates the person and the client profile, or attaches a client profile
+        to a person the gym already knows — matched by email or document, so a
+        trainer who trains here stays one person with two roles (FR-006).
+
+        No enrollment and no membership is required or created: those belong to
+        Membership and Billing (FR-011).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterClient'
+      responses:
+        '201':
+          description: Registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+        '409':
+          description: |
+            Already registered in this gym. Says nothing about any other gym, and
+            names no existing identifier.
+        '422':
+          description: A required gym-defined field is missing, or a value is invalid.
+        '503':
+          description: A main branch was supplied and Organization is unreachable.
+    get:
+      summary: Search clients
+      description: Paged, bounded, and scoped to this gym. Default 50, maximum 200.
+      parameters:
+        - name: q
+          in: query
+          description: Matches the start of a first or last name, ignoring case.
+          schema:
+            type: string
+        - name: document
+          in: query
+          schema:
+            type: string
+        - name: email
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/Status'
+        - name: branchId
+          in: query
+          description: May name an inactive branch.
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 200
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A page of list rows.
+        '400':
+          description: The limit is above the maximum, or the cursor is invalid.
+
+  /api/v1/clients/{clientId}:
+    get:
+      summary: Read a client
+      parameters:
+        - $ref: '#/components/parameters/ClientId'
+      responses:
+        '200':
+          description: The client, as this gym's staff see them.
+        '404':
+          description: Unknown, or another gym's — indistinguishable.
+    patch:
+      summary: Edit a client
+      parameters:
+        - $ref: '#/components/parameters/ClientId'
+      responses:
+        '200':
+          description: The updated client.
+        '422':
+          description: A gym-defined field is not editable, or its value is invalid.
+
+  /api/v1/clients/{clientId}/deactivate:
+    post:
+      summary: The client leaves the gym
+      description: |
+        Nothing is deleted and nothing owned by another service is touched. The
+        fate of an active membership belongs to Membership and Billing (FR-014).
+      parameters:
+        - $ref: '#/components/parameters/ClientId'
+      responses:
+        '200':
+          description: Now inactive, and still fully readable.
+
+  /api/v1/clients/{clientId}/activate:
+    post:
+      summary: The client returns
+      parameters:
+        - $ref: '#/components/parameters/ClientId'
+      responses:
+        '200':
+          description: Active again, on the same record.
+        '422':
+          description: The person is inactive; reactivate the person first.
+
+  /api/v1/clients/{clientId}/main-branch:
+    put:
+      summary: Assign a client's main branch
+      description: |
+        The branch must exist, belong to this gym and be **active** (FR-031,
+        FR-033). An assignment already recorded is never re-validated: when a
+        branch closes, the assignments naming it stay exactly as they are, and
+        the gym moves those people deliberately.
+      parameters:
+        - $ref: '#/components/parameters/ClientId'
+      responses:
+        '200':
+          description: Assigned.
+        '404':
+          description: No such branch in this gym.
+        '422':
+          description: That branch is inactive.
+        '503':
+          description: Organization is unreachable; nothing was recorded.
+
+  /api/v1/staff:
+    post:
+      summary: Register an employee
+      responses:
+        '201':
+          description: Employed.
+        '409':
+          description: That person is already an employee of this gym.
+        '422':
+          description: The job title is inactive, or the person is.
+    get:
+      summary: List employees
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/Status'
+        - name: branchId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: positionId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: This gym's employees.
+
+  /api/v1/staff/{staffId}:
+    get:
+      summary: Read an employee
+      parameters:
+        - $ref: '#/components/parameters/StaffId'
+      responses:
+        '200':
+          description: The employee.
+    patch:
+      summary: Change an employee's job title or hire date
+      description: |
+        Changing a job title changes nothing about what they may do: permissions
+        are roles, and roles belong to the Auth Service (FR-021).
+      parameters:
+        - $ref: '#/components/parameters/StaffId'
+      responses:
+        '200':
+          description: Updated.
+
+  /api/v1/staff/{staffId}/deactivate:
+    post:
+      summary: The employee leaves
+      description: |
+        Publishes the fact the Auth Service consumes to destroy their credential
+        and revoke their sessions (FR-025). Succeeds whether or not Auth is
+        reachable — a gym must be able to dismiss someone during an outage.
+      parameters:
+        - $ref: '#/components/parameters/StaffId'
+      responses:
+        '200':
+          description: Now inactive; their access ends when Auth acts on the event.
+
+  /api/v1/staff/{staffId}/activate:
+    post:
+      summary: The employee is reinstated
+      parameters:
+        - $ref: '#/components/parameters/StaffId'
+      responses:
+        '200':
+          description: Active again.
+        '422':
+          description: The person is inactive; reactivate the person first.
+
+  /api/v1/staff/{staffId}/main-branch:
+    put:
+      summary: Assign an employee's main branch
+      parameters:
+        - $ref: '#/components/parameters/StaffId'
+      responses:
+        '200':
+          description: Assigned.
+
+  /api/v1/people/{userId}:
+    get:
+      summary: Read a person and the roles they play
+      description: |
+        The one view showing both profiles at once, together with the gym's own
+        field answers. Those answers never travel further: no contract response
+        and no event payload carries one (FR-046).
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: The person, their profiles, and their answers.
+
+  /api/v1/people/{userId}/deactivate:
+    post:
+      summary: The person leaves the gym entirely
+      description: |
+        Deactivates **both** profiles and publishes both, so the Auth Service
+        learns about the employee one (clarification C2, FR-009c).
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: The person and both profiles are inactive.
+
+  /api/v1/people/{userId}/activate:
+    post:
+      summary: Reactivate the person
+      description: |
+        The person only. Neither profile returns on its own, so nobody silently
+        regains employment — and with it access to Virtue (FR-009b).
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: The person is active; their profiles are as they were.
+
+  /api/v1/people:
+    get:
+      summary: Who is assigned to a branch
+      description: |
+        Accepts an **inactive** branch quite deliberately: "who is still on the
+        one we closed" is the question this answers (clarification C1, FR-037).
+      parameters:
+        - name: branchId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: profileType
+          in: query
+          schema:
+            type: string
+            enum: [CLIENT, STAFF]
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/Status'
+      responses:
+        '200':
+          description: The people assigned to that branch.
+
+  /api/v1/people/main-branch/move:
+    post:
+      summary: Move many people to another branch
+      description: |
+        Atomic: every selected person moves or none does, which is what makes the
+        operation safe to retry. The target is confirmed **once** for the whole
+        request. Anyone already on it is skipped and produces no event, and an
+        inactive person moves as readily as an active one — otherwise the people
+        who left would be stranded on a closed branch for good.
+
+        At most 500 identifiers, the same cap as contract C3.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetBranchId]
+              properties:
+                targetBranchId:
+                  type: string
+                  format: uuid
+                clientIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                staffIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          description: How many moved, and how many were already there.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  moved:
+                    type: integer
+                  skipped:
+                    type: integer
+        '404':
+          description: An identifier is not this gym's; nobody moved.
+        '422':
+          description: The target is inactive, the selection is empty or too large.
+        '503':
+          description: Organization is unreachable; nobody moved.
+
+  /api/v1/positions:
+    post:
+      summary: Create a job title
+      responses:
+        '201':
+          description: Created.
+        '409':
+          description: This gym already has one by that name.
+    get:
+      summary: List job titles
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/Status'
+      responses:
+        '200':
+          description: This gym's job titles.
+
+  /api/v1/positions/{positionId}:
+    get:
+      summary: Read a job title
+      parameters:
+        - $ref: '#/components/parameters/PositionId'
+      responses:
+        '200':
+          description: The job title.
+    patch:
+      summary: Edit a job title
+      parameters:
+        - $ref: '#/components/parameters/PositionId'
+      responses:
+        '200':
+          description: Updated.
+
+  /api/v1/positions/{positionId}/deactivate:
+    post:
+      summary: Withdraw a job title
+      description: |
+        Unassignable afterwards; employees already holding it keep it unchanged,
+        because rewriting their records to tidy a list would falsify their
+        history (FR-023).
+      parameters:
+        - $ref: '#/components/parameters/PositionId'
+      responses:
+        '200':
+          description: Withdrawn.
+
+  /api/v1/positions/{positionId}/activate:
+    post:
+      summary: Bring a job title back
+      parameters:
+        - $ref: '#/components/parameters/PositionId'
+      responses:
+        '200':
+          description: Available again.
+
+  /api/v1/person-fields:
+    post:
+      summary: Define a field the gym wants to record
+      description: |
+        The type set is fixed and small, which is what makes an answer checkable
+        at all. A choice field must carry its choices; nothing else may.
+      responses:
+        '201':
+          description: Defined.
+        '409':
+          description: This gym already has a field with that internal name.
+        '422':
+          description: A choice field with no choices, or options on another type.
+    get:
+      summary: List the gym's fields
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/Status'
+      responses:
+        '200':
+          description: The fields, in display order.
+
+  /api/v1/person-fields/{fieldId}:
+    patch:
+      summary: Edit a field
+      description: |
+        The internal name and the type never change: both are what recorded
+        answers were validated against.
+      parameters:
+        - $ref: '#/components/parameters/FieldId'
+      responses:
+        '200':
+          description: Updated.
+
+  /api/v1/person-fields/{fieldId}/deactivate:
+    post:
+      summary: Stop asking a question
+      description: Answers already given survive — they are the gym's data (FR-045).
+      parameters:
+        - $ref: '#/components/parameters/FieldId'
+      responses:
+        '200':
+          description: Withdrawn.
+
+  /api/v1/person-fields/{fieldId}/activate:
+    post:
+      summary: Ask it again
+      parameters:
+        - $ref: '#/components/parameters/FieldId'
+      responses:
+        '200':
+          description: Active again.
+
+components:
+  securitySchemes:
+    staffSession:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Issued by the Auth Service and verified locally. Carries the tenant, the
+        staff member and their effective permissions.
+
+  parameters:
+    ClientId:
+      name: clientId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    StaffId:
+      name: staffId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PositionId:
+      name: positionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    FieldId:
+      name: fieldId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    Status:
+      type: string
+      enum: [ACTIVE, INACTIVE]
+      description: The only lifecycle anything here has. There is no DELETED.
+
+    RegisterClient:
+      type: object
+      required: [firstName, lastName]
+      properties:
+        documentType:
+          type: string
+        documentNumber:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        gender:
+          type: string
+        email:
+          type: string
+          format: email
+          description: Optional, but a person without one cannot ever sign in.
+        phone:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        mainBranchId:
+          type: string
+          format: uuid
+        emergencyContactName:
+          type: string
+        emergencyContactPhone:
+          type: string
+        notes:
+          type: string
+        customFields:
+          type: object
+          additionalProperties:
+            type: string
+          description: Answers to the gym's own fields, by internal name.
+
+    Registration:
+      type: object
+      required: [clientId, userId, registrationDate]
+      properties:
+        clientId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        registrationDate:
+          type: string
+          format: date
