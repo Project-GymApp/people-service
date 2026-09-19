@@ -1,0 +1,32 @@
+services:
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      # This is the OWNER role. Flyway connects as this to create and own the
+      # tables. The application connects as a separate restricted role created
+      # in V9__roles_and_grants.sql — see data-model.md.
+      POSTGRES_DB: people
+      POSTGRES_USER: virtue_people_owner
+      POSTGRES_PASSWORD: local_dev_only
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U virtue_people_owner -d people"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: virtue
+      RABBITMQ_DEFAULT_PASS: local_dev_only
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 10s
+      timeout: 5s
+      retries: 10

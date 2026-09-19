@@ -1,0 +1,145 @@
+spring:
+  application:
+    name: people-service
+
+  # The application connects as the RESTRICTED role, never as the table owner.
+  # It must hold no BYPASSRLS and no DELETE grant — that is what makes the
+  # row-level security policies unbypassable (data-model.md, research R-001).
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/people}
+    username: ${DB_USERNAME:virtue_people_app}
+    password: ${DB_PASSWORD:local_dev_only}
+    hikari:
+      # Every connection is handed out inside a transaction. Without this, a
+      # read-only transaction leaves autocommit on, SET LOCAL cannot apply, and
+      # every read returns nothing because the policies see no tenant.
+      auto-commit: false
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Never generate schema. Flyway owns it, because a table created without
+      # its RLS policy is a cross-tenant leak, and because the status triggers
+      # in V7 have no JPA equivalent.
+      ddl-auto: none
+    properties:
+      hibernate:
+        connection:
+          provider_disables_autocommit: true
+        jdbc:
+          time_zone: UTC
+
+  # Flyway connects as the OWNER role: it creates the tables, their policies and
+  # the constraint triggers.
+  flyway:
+    enabled: true
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/people}
+    user: ${DB_OWNER_USERNAME:virtue_people_owner}
+    password: ${DB_OWNER_PASSWORD:local_dev_only}
+    placeholders:
+      appRole: ${DB_USERNAME:virtue_people_app}
+      appPassword: ${DB_PASSWORD:local_dev_only}
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:virtue}
+    password: ${RABBITMQ_PASSWORD:local_dev_only}
+
+  threads:
+    virtual:
+      enabled: true
+
+# 8082 is not a free choice: organization-service already ships a client
+# defaulting to http://people-service:8082.
+server:
+  port: ${SERVER_PORT:8082}
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8182}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+virtue:
+  # Token verification only. This service never issues a token and never calls
+  # Auth to authorize a request (001 FR-223). When Auth ships in 004, point
+  # jwks-uri at it and delete public-key — no code changes.
+  security:
+    jwt:
+      public-key: ${JWT_PUBLIC_KEY:}
+      jwks-uri: ${JWT_JWKS_URI:}
+      issuer: ${JWT_ISSUER:virtue-auth}
+
+  # Operator surface: separate port, static credential, no operator accounts
+  # (spec FR-051, FR-052). The port is never published outside a trusted network.
+  operator:
+    port: ${OPERATOR_PORT:9082}
+    credential: ${OPERATOR_CREDENTIAL:}
+
+  clients:
+    organization:
+      base-url: ${ORGANIZATION_BASE_URL:http://organization-service:8081}
+      # One attempt, no in-request retry: a staff member is waiting, and a second
+      # attempt costs another 2s to reach the same answer (contracts/README.md).
+      timeout: ${ORGANIZATION_TIMEOUT:2s}
+
+  outbox:
+    relay:
+      enabled: true
+      # 5s poll and 10 attempts is what puts the activity staleness bound at
+      # 60 seconds (FR-084, contracts/README.md).
+      poll-interval: 5s
+      batch-size: 100
+      max-attempts: 10
+
+logging:
+  level:
+    root: INFO
+    com.virtue.people: INFO
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  docker:
+    compose:
+      enabled: true
+      lifecycle-management: start-only
+
+virtue:
+  security:
+    jwt:
+      public-key: ${JWT_PUBLIC_KEY:}
+  operator:
+    credential: local_dev_only
+
+logging:
+  level:
+    com.virtue.people: DEBUG
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  docker:
+    compose:
+      enabled: false
+
+virtue:
+  operator:
+    credential: test_operator_credential
+  outbox:
+    relay:
+      # The relay exists so tests can drive drain() directly; the interval keeps
+      # the schedule from firing between an assertion and the next.
+      enabled: true
+      poll-interval: 1h
