@@ -100,6 +100,12 @@ public abstract class IntegrationTestBase {
         registry.add("virtue.security.jwt.public-key", TestTokens::publicKeyBase64);
 
         registry.add("virtue.operator.port", () -> String.valueOf(OPERATOR_PORT));
+
+        // The Organization stand-in: a real HTTP server on a random port, so the
+        // branch validation path exercises an actual network call rather than a
+        // mock that cannot be slow, absent or surprising.
+        registry.add("virtue.clients.organization.base-url",
+                () -> "http://localhost:" + FakeOrganization.start());
         registry.add("management.server.port", () -> String.valueOf(MANAGEMENT_PORT));
     }
 

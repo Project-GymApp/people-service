@@ -1,0 +1,75 @@
+package com.virtue.people.architecture;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
+
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * No synchronous cross-service call may be made while a database transaction is
+ * open (spec FR-105, 001 FR-242).
+ *
+ * <p>The failure this prevents is quiet and expensive: a transaction that holds
+ * its locks while waiting two seconds for another service to answer. Under load
+ * that turns one slow dependency into a connection pool exhausted by rows nobody
+ * is writing, and it looks like a database problem rather than a coupling one.
+ *
+ * <p>It is checked statically because at runtime it only shows up when the other
+ * service is slow — which is exactly when nobody is reading test output.
+ */
+class TransactionBoundaryTest {
+
+    private static JavaClasses classes;
+
+    @BeforeAll
+    static void importClasses() {
+        classes = new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages("com.virtue.people");
+    }
+
+    @Test
+    @DisplayName("no transactional method calls another service")
+    void transactionalMethodsMakeNoCrossServiceCalls() {
+        noMethods().that()
+                .areAnnotatedWith(org.springframework.transaction.annotation.Transactional.class)
+                .should(callAnOutboundClient())
+                .because("a transaction must not hold locks while waiting on the network "
+                        + "(spec FR-105); validate first, then write")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    @DisplayName("no transactional class calls another service from any of its methods")
+    void transactionalClassesMakeNoCrossServiceCalls() {
+        noMethods().that().areDeclaredInClassesThat()
+                .areAnnotatedWith(org.springframework.transaction.annotation.Transactional.class)
+                .should(callAnOutboundClient())
+                .because("class-level @Transactional makes every method a transaction")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    private static ArchCondition<JavaMethod> callAnOutboundClient() {
+        return new ArchCondition<>("call an outbound service client") {
+            @Override
+            public void check(JavaMethod method, ConditionEvents events) {
+                method.getCallsFromSelf().stream()
+                        .filter(call -> call.getTargetOwner().getPackageName()
+                                .startsWith("com.virtue.people.client"))
+                        .forEach(call -> events.add(SimpleConditionEvent.violated(
+                                method, method.getFullName() + " calls " + call.getTarget()
+                                        .getFullName() + " inside a transaction")));
+            }
+        };
+    }
+}

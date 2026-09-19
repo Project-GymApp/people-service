@@ -7,7 +7,9 @@ import com.virtue.people.domain.person.OwnerProvisioningService.OwnerDetails;
 import com.virtue.people.domain.person.OwnerProvisioningService.ProvisionedOwner;
 import com.virtue.people.security.InternalTenantFilter;
 import com.virtue.people.security.TenantContext;
+import com.virtue.people.support.FakeOrganization;
 import com.virtue.people.support.IntegrationTestBase;
+import com.virtue.people.support.TestTokens;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -15,10 +17,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Spec SC-001: authenticated as gym A, attempt every operation this service
@@ -42,6 +46,7 @@ class CrossTenantSuite extends IntegrationTestBase {
     private static UUID gymA;
     private static UUID gymB;
     private static ProvisionedOwner ownerOfB;
+    private static UUID clientOfB;
 
     @Autowired
     private MockMvc mockMvc;
@@ -50,7 +55,7 @@ class CrossTenantSuite extends IntegrationTestBase {
     private OwnerProvisioningService provisioning;
 
     @BeforeEach
-    void seedTwoGymsWithOwners() {
+    void seedTwoGymsWithOwners() throws Exception {
         if (ownerOfB != null) {
             return;
         }
@@ -59,6 +64,30 @@ class CrossTenantSuite extends IntegrationTestBase {
         provisioning.provisionOwner(gymA, owner("ana"));
         ownerOfB = provisioning.provisionOwner(gymB, owner("bruno"));
         TenantContext.clear();
+
+        clientOfB = registerClientIn(gymB);
+    }
+
+    private UUID registerClientIn(UUID tenantId) throws Exception {
+        String body = """
+                {"documentType":"CC","documentNumber":"%s","firstName":"Carla","lastName":"Diaz",
+                 "email":"carla-%s@example.com"}
+                """.formatted("DOC-" + UUID.randomUUID(), UUID.randomUUID());
+
+        MvcResult created = mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/clients")
+                        .header("Authorization", tokenFor(tenantId, "clients.create"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andReturn();
+
+        assertThat(created.getResponse().getStatus()).isEqualTo(201);
+        return UUID.fromString(new ObjectMapper()
+                .readValue(created.getResponse().getContentAsString(), java.util.Map.class)
+                .get("clientId").toString());
+    }
+
+    private String tokenFor(UUID tenantId, String... permissions) {
+        return "Bearer " + TestTokens.forStaff(tenantId, UUID.randomUUID(), permissions);
     }
 
     /**
@@ -72,6 +101,28 @@ class CrossTenantSuite extends IntegrationTestBase {
         attempts.add(new Attempt("C4 confirm employee active",
                 MockMvcRequestBuilders.get("/internal/v1/staff/{id}/active", ownerOfB.staffId())
                         .header(InternalTenantFilter.TENANT_HEADER, gymA.toString())));
+
+        // US2: every client operation, against gym B's client while holding a
+        // session for gym A.
+        attempts.add(new Attempt("read a client",
+                MockMvcRequestBuilders.get("/api/v1/clients/{id}", clientOfB)
+                        .header("Authorization", tokenFor(gymA, "clients.read"))));
+        attempts.add(new Attempt("update a client",
+                MockMvcRequestBuilders.patch("/api/v1/clients/{id}", clientOfB)
+                        .header("Authorization", tokenFor(gymA, "clients.update"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"phone\":\"+57 300 999 9999\"}")));
+        attempts.add(new Attempt("deactivate a client",
+                MockMvcRequestBuilders.post("/api/v1/clients/{id}/deactivate", clientOfB)
+                        .header("Authorization", tokenFor(gymA, "clients.update"))));
+        attempts.add(new Attempt("activate a client",
+                MockMvcRequestBuilders.post("/api/v1/clients/{id}/activate", clientOfB)
+                        .header("Authorization", tokenFor(gymA, "clients.update"))));
+        attempts.add(new Attempt("assign a client's main branch",
+                MockMvcRequestBuilders.put("/api/v1/clients/{id}/main-branch", clientOfB)
+                        .header("Authorization", tokenFor(gymA, "clients.update"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"branchId\":\"" + FakeOrganization.active() + "\"}")));
 
         return attempts;
     }
