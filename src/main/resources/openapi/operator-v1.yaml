@@ -1,0 +1,126 @@
+openapi: 3.1.0
+info:
+  title: People Service — Operator API
+  version: 1.0.0
+  description: |
+    Step three of tenant provisioning (001 FR-215): the gym's owner, as a person
+    with an employee profile, inside a gym that has none yet.
+
+    Served on a **separate port** from the tenant-facing API, so "not publicly
+    exposed" is enforceable by infrastructure rather than by configuration
+    (spec FR-051). Any request carrying a staff session token is refused,
+    whatever permissions it holds.
+
+    There is deliberately no platform-operator account model: authentication is a
+    single static credential (spec FR-052).
+
+    This operation creates **no credential and enables no sign-in** — that is
+    step four, and it belongs to the Auth Service.
+
+servers:
+  - url: http://localhost:9082
+    description: Operator port. Never published outside a trusted network.
+
+security:
+  - operatorCredential: []
+
+paths:
+  /operator/v1/tenants/{tenantId}/owner:
+    post:
+      summary: Create the gym's owner
+      description: |
+        Creates, in one transaction: the job title if the gym has none by that
+        name, the person, and their employee profile.
+
+        Idempotent on the person's natural key within the tenant — their email,
+        or their document. A retry after an interruption resumes the sequence
+        rather than starting a second one, and answers 200 rather than 201.
+
+        The tenant is taken as given: the operator has just created it in the
+        Organization Service, and calling back would reintroduce the
+        tenant/owner cycle 001 FR-246 forbids.
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProvisionOwnerRequest'
+      responses:
+        '201':
+          description: The owner was created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnerResponse'
+        '200':
+          description: The owner already existed; the original result is returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnerResponse'
+        '400':
+          description: The request is missing a required field.
+        '401':
+          description: |
+            No operator credential, or a staff session token was presented.
+
+components:
+  securitySchemes:
+    operatorCredential:
+      type: apiKey
+      in: header
+      name: X-Operator-Credential
+
+  schemas:
+    ProvisionOwnerRequest:
+      type: object
+      required: [firstName, lastName, email, positionName]
+      properties:
+        documentType:
+          type: string
+          description: Type and number are supplied together or not at all.
+        documentNumber:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        gender:
+          type: string
+        email:
+          type: string
+          format: email
+          description: |
+            Required here, though optional for a person in general: the owner
+            signs in, and sign-in resolves this identifier.
+        phone:
+          type: string
+        positionName:
+          type: string
+          description: |
+            Created if the gym has no job title by this name. No source defines a
+            default, and an employee profile cannot exist without one.
+
+    OwnerResponse:
+      type: object
+      required: [userId, staffId, positionId]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        staffId:
+          type: string
+          format: uuid
+        positionId:
+          type: string
+          format: uuid
