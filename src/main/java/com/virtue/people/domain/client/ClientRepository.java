@@ -31,14 +31,18 @@ public interface ClientRepository extends JpaRepository<Client, UUID> {
      * from the driver as {@code bytea}, and {@code lower(bytea)} does not exist,
      * so the caller lowercases and builds the prefix before it gets here.
      *
+     * <p>Written as an explicit join rather than a comma cross-product, and both
+     * name halves are indexed (V10), because the OR across first and last name
+     * otherwise left the planner a nested loop: 33 seconds for one member among
+     * ten thousand, against a three-second budget.
+     *
      * <p>Paging is by id after a cursor rather than by offset: an offset shifts
      * under concurrent registration, which in a busy gym means a client appearing
      * twice or not at all while someone pages through.
      */
     @Query("""
-            select c from Client c, Person p
-            where c.userId = p.id
-              and c.tenantId = :tenantId
+            select c from Client c join Person p on p.id = c.userId
+            where c.tenantId = :tenantId
               and (:status is null or c.status = :status)
               and (:branchId is null or c.mainBranchId = :branchId)
               and (:document is null or p.documentNumber = :document)

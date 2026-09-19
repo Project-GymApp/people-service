@@ -36,6 +36,22 @@ public class InternalTenantFilter extends OncePerRequestFilter {
     /** Names its tenant in the body, which only the controller can read. */
     private static final String RESOLVE_LOGIN = "/internal/v1/people/resolve-login";
 
+    /**
+     * Writes the refusal directly rather than calling {@code sendError}.
+     *
+     * <p>{@code sendError} hands the request to the container's error dispatch,
+     * which re-enters the security chain and answers 401 — so a caller who
+     * forgot the header was told their credentials were wrong. The contract says
+     * 400, and this is what makes that true outside MockMvc.
+     */
+    private void refuse(HttpServletResponse response, String detail) throws IOException {
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        response.setContentType("application/problem+json");
+        response.getWriter().write("{\"type\":\"https://virtue.app/errors/validation-failed\","
+                + "\"title\":\"Missing tenant\",\"status\":400,\"detail\":\"" + detail + "\"}");
+        response.getWriter().flush();
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
@@ -47,8 +63,7 @@ public class InternalTenantFilter extends OncePerRequestFilter {
 
         String header = request.getHeader(TENANT_HEADER);
         if (header == null || header.isBlank()) {
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST,
-                    TENANT_HEADER + " is required on internal calls");
+            refuse(response, TENANT_HEADER + " is required on internal calls.");
             return;
         }
 
@@ -56,8 +71,7 @@ public class InternalTenantFilter extends OncePerRequestFilter {
         try {
             tenantId = UUID.fromString(header);
         } catch (IllegalArgumentException e) {
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST,
-                    TENANT_HEADER + " is not a valid identifier");
+            refuse(response, TENANT_HEADER + " is not a valid identifier.");
             return;
         }
 
