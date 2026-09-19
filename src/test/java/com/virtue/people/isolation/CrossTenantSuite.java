@@ -154,6 +154,14 @@ class CrossTenantSuite extends IntegrationTestBase {
                 MockMvcRequestBuilders.get("/internal/v1/staff/{id}/summary", ownerOfB.staffId())
                         .header(InternalTenantFilter.TENANT_HEADER, gymA.toString())));
 
+        // US8: the branch filter and the bulk move, aimed at gym B's people.
+        attempts.add(new Attempt("move another gym's client",
+                MockMvcRequestBuilders.post("/api/v1/people/main-branch/move")
+                        .header("Authorization", tokenFor(gymA, "clients.update", "staff.update"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetBranchId\":\"" + FakeOrganization.active()
+                                + "\",\"clientIds\":[\"" + clientOfB + "\"]}")));
+
         return attempts;
     }
 
