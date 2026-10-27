@@ -98,6 +98,8 @@ public abstract class IntegrationTestBase {
 
         // Verify tokens against the test key pair; Auth (004) supplies the real one.
         registry.add("virtue.security.jwt.public-key", TestTokens::publicKeyBase64);
+        // Tests sign their own tokens; the JWKS default would point at a running Auth.
+        registry.add("virtue.security.jwt.jwks-uri", () -> "");
 
         registry.add("virtue.operator.port", () -> String.valueOf(OPERATOR_PORT));
 

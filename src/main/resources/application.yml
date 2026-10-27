@@ -76,12 +76,11 @@ management:
 
 virtue:
   # Token verification only. This service never issues a token and never calls
-  # Auth to authorize a request (001 FR-223). When Auth ships in 004, point
-  # jwks-uri at it and delete public-key — no code changes.
+  # Auth to authorize a request (001 FR-223). Keys come from Auth's published
+  # JWKS (C13), fetched and cached; every token is verified here, RS256 only.
   security:
     jwt:
-      public-key: ${JWT_PUBLIC_KEY:}
-      jwks-uri: ${JWT_JWKS_URI:}
+      jwks-uri: ${JWT_JWKS_URI:http://localhost:8083/internal/v1/.well-known/jwks.json}
       issuer: ${JWT_ISSUER:virtue-auth}
 
   # Operator surface: separate port, static credential, no operator accounts
@@ -122,9 +121,6 @@ spring:
       lifecycle-management: start-only
 
 virtue:
-  security:
-    jwt:
-      public-key: ${JWT_PUBLIC_KEY:}
   operator:
     credential: local_dev_only
 
