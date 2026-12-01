@@ -14,6 +14,14 @@ spring:
       # read-only transaction leaves autocommit on, SET LOCAL cannot apply, and
       # every read returns nothing because the policies see no tenant.
       auto-commit: false
+      # Plan every statement with its actual values. The driver prepares a
+      # statement server-side after five runs, and PostgreSQL may then cache one
+      # generic plan for it. For client search, whose filters are all
+      # "param is null or ..." with a LIKE prefix, that generic plan cannot use
+      # the name indexes: one member among ten thousand took 53 s instead of
+      # under 1 (SC-005). Set at connection start, outside any transaction.
+      data-source-properties:
+        options: "-c plan_cache_mode=force_custom_plan"
 
   jpa:
     open-in-view: false
