@@ -144,7 +144,8 @@ class ContractResponseLeakTest extends IntegrationTestBase {
             org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request)
             throws Exception {
         MvcResult result = mockMvc.perform(request
-                .header(InternalTenantFilter.TENANT_HEADER, tenantId.toString())).andReturn();
+                .header("Authorization", TestTokens.serviceBearer())
+                        .header(InternalTenantFilter.TENANT_HEADER, tenantId.toString())).andReturn();
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
         return result.getResponse().getContentAsString();
     }

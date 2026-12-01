@@ -107,8 +107,11 @@ class RealHttpSmokeTest extends IntegrationTestBase {
     @Test
     @DisplayName("the internal contracts answer over real HTTP as the contract states")
     void internalContractsOverTheWire() throws Exception {
-        HttpResponse<String> missingHeader = sendWithoutToken("GET",
-                "/internal/v1/staff/" + UUID.randomUUID() + "/active");
+        HttpResponse<String> missingHeader = http.send(HttpRequest
+                .newBuilder(URI.create(base() + "/internal/v1/staff/" + UUID.randomUUID()
+                        + "/active"))
+                .header("Authorization", TestTokens.serviceBearer())
+                .GET().build(), HttpResponse.BodyHandlers.ofString());
 
         // The defect this whole test class exists for.
         assertThat(missingHeader.statusCode()).isEqualTo(400);
@@ -117,12 +120,14 @@ class RealHttpSmokeTest extends IntegrationTestBase {
         HttpResponse<String> wrongTenant = http.send(HttpRequest
                 .newBuilder(URI.create(base() + "/internal/v1/staff/" + UUID.randomUUID()
                         + "/active"))
+                .header("Authorization", TestTokens.serviceBearer())
                 .header("X-Virtue-Tenant-Id", UUID.randomUUID().toString())
                 .GET().build(), HttpResponse.BodyHandlers.ofString());
         assertThat(wrongTenant.statusCode()).isEqualTo(404);
 
         HttpResponse<String> resolve = http.send(HttpRequest
                 .newBuilder(URI.create(base() + "/internal/v1/people/resolve-login"))
+                .header("Authorization", TestTokens.serviceBearer())
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(
                         "{\"tenantId\":\"" + tenant + "\",\"email\":\"nobody@example.com\"}"))

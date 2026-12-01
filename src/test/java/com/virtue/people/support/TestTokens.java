@@ -1,6 +1,7 @@
 package com.virtue.people.support;
 
 import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
@@ -47,6 +48,42 @@ public final class TestTokens {
     /** A token with a tenant but no permissions, for asserting 403 rather than 401. */
     public static String withoutPermissions(UUID tenantId) {
         return sign(tenantId, UUID.randomUUID(), List.of());
+    }
+
+    /** Every scope this service's internal contracts require (001 C21). */
+    public static final String[] ALL_SCOPES = {"people:resolve-login", "people:staff-active",
+            "people:person-summary", "people:person-summaries"};
+
+    /** A service token for this service carrying every scope, as {@code Bearer ...}. */
+    public static String serviceBearer() {
+        return "Bearer " + forService("people", 300, ALL_SCOPES);
+    }
+
+    /**
+     * A service token as Auth issues it (001 C21): typ {@code svc+jwt}, no tenant.
+     *
+     * @param secondsToLive negative for one that has already expired
+     */
+    public static String forService(String audience, long secondsToLive, String... scopes) {
+        try {
+            Instant now = Instant.now();
+            JWTClaimsSet claims = new JWTClaimsSet.Builder()
+                    .issuer("virtue-auth")
+                    .subject("auth")
+                    .audience(audience)
+                    .claim("scope", String.join(" ", scopes))
+                    .claim("token_use", "service")
+                    .jwtID(UUID.randomUUID().toString())
+                    .issueTime(Date.from(now.minusSeconds(Math.max(0, -secondsToLive) + 300)))
+                    .expirationTime(Date.from(now.plusSeconds(secondsToLive)))
+                    .build();
+            SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
+                    .type(new JOSEObjectType("svc+jwt")).build(), claims);
+            jwt.sign(new RSASSASigner((RSAPrivateKey) KEY_PAIR.getPrivate()));
+            return jwt.serialize();
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not mint a test service token", e);
+        }
     }
 
     private static String sign(UUID tenantId, UUID staffId, List<String> permissions) {

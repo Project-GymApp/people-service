@@ -1,11 +1,15 @@
 package com.virtue.people.support;
 
+import com.nimbusds.jose.crypto.RSASSAVerifier;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Date;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -91,7 +95,30 @@ public final class FakeOrganization {
         }
     }
 
+    private static boolean isStaffSession(String authorization) {
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            return false;
+        }
+        try {
+            SignedJWT jwt = SignedJWT.parse(authorization.substring("Bearer ".length()));
+            JWTClaimsSet claims = jwt.getJWTClaimsSet();
+            return jwt.verify(new RSASSAVerifier(TestTokens.publicKey()))
+                    && claims.getClaim("tenant") != null
+                    && claims.getClaim("token_use") == null
+                    && claims.getExpirationTime().after(new Date());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private static void handle(HttpExchange exchange) throws IOException {
+        // C5 takes the caller's forwarded staff session and nothing else (001
+        // C21), as the real Organization does.
+        if (!isStaffSession(exchange.getRequestHeaders().getFirst("Authorization"))) {
+            exchange.sendResponseHeaders(401, -1);
+            exchange.close();
+            return;
+        }
         String path = exchange.getRequestURI().getPath();
         String id = path.substring(path.lastIndexOf('/') + 1);
 

@@ -8,6 +8,7 @@ import com.virtue.people.domain.person.OwnerProvisioningService.ProvisionedOwner
 import com.virtue.people.security.InternalTenantFilter;
 import com.virtue.people.security.TenantContext;
 import com.virtue.people.support.IntegrationTestBase;
+import com.virtue.people.support.TestTokens;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -85,7 +86,8 @@ class StaffActiveContractTest extends IntegrationTestBase {
     @DisplayName("a request without the tenant header is refused, never guessed")
     void tenantHeaderIsRequired() throws Exception {
         MvcResult result = mockMvc.perform(MockMvcRequestBuilders
-                        .get("/internal/v1/staff/{id}/active", owner.staffId()))
+                        .get("/internal/v1/staff/{id}/active", owner.staffId())
+                        .header("Authorization", TestTokens.serviceBearer()))
                 .andReturn();
 
         // Defaulting here would be the unscoped read with extra steps.
@@ -123,6 +125,7 @@ class StaffActiveContractTest extends IntegrationTestBase {
     private MvcResult confirm(UUID staffId, String tenantHeader) throws Exception {
         return mockMvc.perform(MockMvcRequestBuilders
                         .get("/internal/v1/staff/{id}/active", staffId)
+                        .header("Authorization", TestTokens.serviceBearer())
                         .header(InternalTenantFilter.TENANT_HEADER, tenantHeader))
                 .andReturn();
     }

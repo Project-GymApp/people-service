@@ -8,6 +8,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -20,6 +22,9 @@ import org.springframework.web.client.RestClientException;
  * unvalidated (spec FR-032). Every operation that does not need a branch keeps
  * working, which is what lets this service start and serve with nothing else
  * running (FR-102).
+ *
+ * <p>It forwards the staff member's session: C5 accepts no other credential
+ * (001 C21), so this service never needs one of its own.
  *
  * <h2>One attempt, no retry</h2>
  * A staff member is waiting, and a second attempt against an unreachable service
@@ -58,6 +63,10 @@ public class OrganizationClient {
         try {
             return restClient.get()
                     .uri("/internal/v1/branches/{branchId}", branchId)
+                    // C5 takes the signed-in staff member's session, and the
+                    // tenant from it (001 C21). Without one the call goes out
+                    // bare, Organization refuses it, and this refuses too.
+                    .headers(headers -> staffSession().ifPresent(headers::setBearerAuth))
                     .exchange((request, response) -> {
                         // 404 is an answer, not a failure: the branch is not this
                         // gym's, or is not a branch. Deserialising the empty body
@@ -77,6 +86,13 @@ public class OrganizationClient {
             throw ApiException.dependencyUnavailable(
                     "The branch could not be verified right now. Try again shortly.");
         }
+    }
+
+    private static Optional<String> staffSession() {
+        return SecurityContextHolder.getContext().getAuthentication()
+                instanceof JwtAuthenticationToken session
+                ? Optional.of(session.getToken().getTokenValue())
+                : Optional.empty();
     }
 
     /** Only the fields this service needs; the rest of a branch is not its business. */

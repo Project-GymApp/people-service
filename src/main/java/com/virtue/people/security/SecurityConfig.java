@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -22,6 +23,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 
@@ -89,11 +91,47 @@ public class SecurityConfig {
                 .build();
     }
 
+    /**
+     * Other services' calls, each verified as a service token from Auth (001 C21).
+     *
+     * <p>Its own decoder, not a bean: Boot's resource server takes the single
+     * {@link JwtDecoder} bean as the session decoder. Authorities come from the
+     * token's {@code scope}, prefixed {@code SCOPE_} by Spring's default converter.
+     */
     @Bean
     @Order(3)
-    public SecurityFilterChain applicationFilterChain(HttpSecurity http,
-            TenantAuthenticationFilter tenantFilter,
+    public SecurityFilterChain internalFilterChain(HttpSecurity http,
             InternalTenantFilter internalTenantFilter) throws Exception {
+        NimbusJwtDecoder serviceTokens = decoder();
+        serviceTokens.setJwtValidator(ServiceTokenValidators.serviceToken(jwtProperties.issuer()));
+        return http
+                .securityMatcher("/internal/v1/**")
+                .csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST, "/internal/v1/people/resolve-login")
+                                .hasAuthority("SCOPE_people:resolve-login")
+                        .requestMatchers(HttpMethod.GET, "/internal/v1/staff/*/active")
+                                .hasAuthority("SCOPE_people:staff-active")
+                        // C2 and C3: C21's table grants these to no caller yet.
+                        .requestMatchers(HttpMethod.GET, "/internal/v1/clients/*/summary",
+                                "/internal/v1/staff/*/summary")
+                                .hasAuthority("SCOPE_people:person-summary")
+                        .requestMatchers(HttpMethod.POST, "/internal/v1/people/summaries")
+                                .hasAuthority("SCOPE_people:person-summaries")
+                        .anyRequest().denyAll())
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(serviceTokens)))
+                // After authorization, so a caller without a token is told 401
+                // rather than which header it forgot.
+                .addFilterAfter(internalTenantFilter, AuthorizationFilter.class)
+                .build();
+    }
+
+    @Bean
+    @Order(4)
+    public SecurityFilterChain applicationFilterChain(HttpSecurity http,
+            TenantAuthenticationFilter tenantFilter) throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(request -> {
@@ -107,14 +145,6 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/operator/**").denyAll()
                         .requestMatchers("/actuator/health/**").permitAll()
-                        // Other services call these with no session of their own:
-                        // Auth resolves a login identifier before any session
-                        // exists, and Organization confirms an employee during
-                        // provisioning, where no staff session for that tenant
-                        // can exist at all. They are reachable on the private
-                        // network only, and InternalTenantFilter requires each
-                        // one to name its tenant explicitly (research R-006).
-                        .requestMatchers("/internal/v1/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(authenticationConverter())))
@@ -123,16 +153,22 @@ public class SecurityConfig {
                 // anchoring there runs this before the token is verified and
                 // leaves the tenant unset for every request.
                 .addFilterAfter(tenantFilter, BearerTokenAuthenticationFilter.class)
-                .addFilterAfter(internalTenantFilter, TenantAuthenticationFilter.class)
                 .build();
     }
 
     /** Verified locally, never by calling Auth, so an Auth outage cannot stop this service. */
     @Bean
     public JwtDecoder jwtDecoder() throws Exception {
+        NimbusJwtDecoder sessions = decoder();
+        sessions.setJwtValidator(ServiceTokenValidators.session());
+        return sessions;
+    }
+
+    /** RS256 against Auth's key set, or the configured key in tests; validators are the caller's. */
+    private NimbusJwtDecoder decoder() throws Exception {
         String jwksUri = jwtProperties.jwksUri();
         if (jwksUri != null && !jwksUri.isBlank()) {
-            return NimbusJwtDecoder.withJwkSetUri(jwksUri).build();
+            return NimbusJwtDecoder.withJwkSetUri(jwksUri).validateType(false).build();
         }
         String publicKey = jwtProperties.publicKey();
         if (publicKey == null || publicKey.isBlank()) {
@@ -147,7 +183,7 @@ public class SecurityConfig {
                 .replaceAll("\s", ""));
         RSAPublicKey key = (RSAPublicKey) KeyFactory.getInstance("RSA")
                 .generatePublic(new X509EncodedKeySpec(decoded));
-        return NimbusJwtDecoder.withPublicKey(key).build();
+        return NimbusJwtDecoder.withPublicKey(key).validateType(false).build();
     }
 
     private JwtAuthenticationConverter authenticationConverter() {

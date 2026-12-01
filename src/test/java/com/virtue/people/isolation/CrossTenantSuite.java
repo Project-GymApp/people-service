@@ -100,6 +100,7 @@ class CrossTenantSuite extends IntegrationTestBase {
         // Contract C4, asked about gym B's employee while naming gym A.
         attempts.add(new Attempt("C4 confirm employee active",
                 MockMvcRequestBuilders.get("/internal/v1/staff/{id}/active", ownerOfB.staffId())
+                        .header("Authorization", TestTokens.serviceBearer())
                         .header(InternalTenantFilter.TENANT_HEADER, gymA.toString())));
 
         // US2: every client operation, against gym B's client while holding a
@@ -149,9 +150,11 @@ class CrossTenantSuite extends IntegrationTestBase {
         // gym B's records.
         attempts.add(new Attempt("C2 client summary",
                 MockMvcRequestBuilders.get("/internal/v1/clients/{id}/summary", clientOfB)
+                        .header("Authorization", TestTokens.serviceBearer())
                         .header(InternalTenantFilter.TENANT_HEADER, gymA.toString())));
         attempts.add(new Attempt("C2 employee summary",
                 MockMvcRequestBuilders.get("/internal/v1/staff/{id}/summary", ownerOfB.staffId())
+                        .header("Authorization", TestTokens.serviceBearer())
                         .header(InternalTenantFilter.TENANT_HEADER, gymA.toString())));
 
         // US8: the branch filter and the bulk move, aimed at gym B's people.
@@ -191,7 +194,8 @@ class CrossTenantSuite extends IntegrationTestBase {
         MvcResult result = mockMvc.perform(
                         MockMvcRequestBuilders.get("/internal/v1/staff/{id}/active",
                                         ownerOfB.staffId())
-                                .header(InternalTenantFilter.TENANT_HEADER, gymB.toString()))
+                                .header("Authorization", TestTokens.serviceBearer())
+                        .header(InternalTenantFilter.TENANT_HEADER, gymB.toString()))
                 .andReturn();
 
         assertThat(result.getResponse().getStatus()).isEqualTo(200);

@@ -93,6 +93,7 @@ class DegradedStartupTest extends IntegrationTestBase {
                 "positions.write")).isEqualTo(201);
 
         MvcResult resolved = mockMvc.perform(post("/internal/v1/people/resolve-login")
+                        .header("Authorization", TestTokens.serviceBearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tenantId\":\"" + tenant + "\",\"email\":\"x@y.com\"}"))
                 .andReturn();

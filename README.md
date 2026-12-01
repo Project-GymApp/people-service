@@ -25,12 +25,20 @@ the status triggers.
 
 | Port | Serves | Who calls it |
 |------|--------|--------------|
-| 8082 | `/api/v1/**`, `/internal/v1/**` | gym staff through the gateway; other services on the private network |
+| 8082 | `/api/v1/**`, `/internal/v1/**` | gym staff through the gateway (session); other services on the private network (service token, 001 C21) |
 | 9082 | `/operator/v1/**` | Virtue operations only, by static credential |
 | 8182 | `/actuator/**` | orchestration and metrics |
 
 8082 is not a free choice: `organization-service` already ships a client
 defaulting to `http://people-service:8082`.
+
+**Every `/internal/v1` call needs a service token** from Auth, for audience
+`people` and the contract's scope (001 C21): C1 `people:resolve-login`, C4
+`people:staff-active`, C2 `people:person-summary`, C3 `people:person-summaries`.
+No caller is granted the last two yet. Tokens are verified locally against the
+same JWKS as sessions; a session is refused there, and a service token on
+`/api/v1`. This service never obtains a token itself: its one outbound call,
+C5 to Organization, forwards the staff member's session.
 
 The operator port is separate rather than a path prefix so that "not publicly
 exposed" is something infrastructure enforces, not something configuration

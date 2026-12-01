@@ -81,6 +81,7 @@ class LogPrivacyTest extends IntegrationTestBase {
         mockMvc.perform(get("/api/v1/clients/{id}", UUID.randomUUID())
                 .header("Authorization", bearer("clients.read"))).andReturn();
         mockMvc.perform(post("/internal/v1/people/resolve-login")
+                        .header("Authorization", TestTokens.serviceBearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"tenantId\":\"" + tenant + "\",\"email\":\"" + email + "\"}"))
                 .andReturn();

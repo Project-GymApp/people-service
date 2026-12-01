@@ -183,7 +183,8 @@ class InternalContractTest extends IntegrationTestBase {
     @DisplayName("every summary call refuses a request with no tenant header")
     void tenantHeaderIsRequiredOnSummaries() throws Exception {
         MvcResult result = mockMvc.perform(
-                        get("/internal/v1/clients/{id}/summary", clientId))
+                        get("/internal/v1/clients/{id}/summary", clientId)
+                                .header("Authorization", TestTokens.serviceBearer()))
                 .andReturn();
 
         assertThat(result.getResponse().getStatus()).isEqualTo(400);
@@ -196,6 +197,7 @@ class InternalContractTest extends IntegrationTestBase {
 
     private MvcResult performResolve(UUID tenant, String email) throws Exception {
         return mockMvc.perform(post("/internal/v1/people/resolve-login")
+                        .header("Authorization", TestTokens.serviceBearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tenantId\":\"" + tenant + "\",\"email\":\"" + email + "\"}"))
                 .andReturn();
@@ -204,7 +206,8 @@ class InternalContractTest extends IntegrationTestBase {
     private MvcResult internal(
             org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request)
             throws Exception {
-        return mockMvc.perform(request.header(InternalTenantFilter.TENANT_HEADER,
+        return mockMvc.perform(request.header("Authorization", TestTokens.serviceBearer())
+                        .header(InternalTenantFilter.TENANT_HEADER,
                 tenantId.toString())).andReturn();
     }
 
