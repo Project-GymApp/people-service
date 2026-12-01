@@ -117,7 +117,8 @@ class OwnerProvisioningTest extends IntegrationTestBase {
         // There is no staff actor at provisioning time: this IS the gym's first
         // employee (spec FR-058).
         assertThat(payload).contains("\"actorType\":\"SYSTEM\"");
-        assertThat(payload).contains("\"actorStaffId\":\"\"");
+        // Absent is JSON null, as 001's envelope says - never "" (spec FR-117).
+        assertThat(payload).contains("\"actorStaffId\":null");
         assertThat(payload).contains(owner.staffId().toString());
         assertThat(event.getPublishedAt()).isNull();
     }
