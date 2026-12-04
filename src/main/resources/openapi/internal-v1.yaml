@@ -268,6 +268,52 @@ paths:
         '404':
           description: Unknown, or not in this tenant.
 
+  /internal/v1/tenants/{tenantId}/owner:
+    post:
+      summary: C31 — create a gym's owner (scope people:owner-create)
+      description: |
+        The service-token form of the operator's owner step, for Platform
+        Subscription's self sign-up. Idempotent on the person's email or
+        document: a repeat returns 200 with the same body. Creates no credential.
+      parameters:
+        - $ref: '#/components/parameters/TenantHeader'
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firstName, lastName, email, positionName]
+              properties:
+                documentType: { type: string }
+                documentNumber: { type: string }
+                firstName: { type: string }
+                lastName: { type: string }
+                email: { type: string, format: email }
+                phone: { type: [string, 'null'] }
+                positionName: { type: string }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnerCreated'
+        '200':
+          description: Already created; the same body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnerCreated'
+        '404':
+          description: The header names another gym than the path.
+
 components:
   parameters:
     TenantHeader:
@@ -280,6 +326,13 @@ components:
         format: uuid
 
   schemas:
+    OwnerCreated:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+        staffId: { type: string, format: uuid }
+        positionId: { type: string, format: uuid }
+
     LoginIdentity:
       type: object
       required: [found]

@@ -114,6 +114,9 @@ public class SecurityConfig {
                                 .hasAuthority("SCOPE_people:resolve-login")
                         .requestMatchers(HttpMethod.GET, "/internal/v1/staff/*/active")
                                 .hasAuthority("SCOPE_people:staff-active")
+                        // C31 (010): granted to Platform Subscription only.
+                        .requestMatchers(HttpMethod.POST, "/internal/v1/tenants/*/owner")
+                                .hasAuthority("SCOPE_people:owner-create")
                         // C2 and C3: C21's table grants these to no caller yet.
                         .requestMatchers(HttpMethod.GET, "/internal/v1/clients/*/summary",
                                 "/internal/v1/staff/*/summary")
