@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -55,4 +56,25 @@ public interface ClientRepository extends JpaRepository<Client, UUID> {
             """)
     List<Client> search(UUID tenantId, ActivationStatus status, UUID branchId, String document,
             String email, String namePrefix, UUID after, Limit limit);
+
+    /**
+     * Contract C22 (009) - the gym's clients for a report, by name. Offset paging
+     * is enough here: a report is read, not edited, while it is paged.
+     */
+    @Query("""
+            select c, p from Client c join Person p on p.id = c.userId
+            where c.tenantId = :tenantId
+              and (:status is null or c.status = :status)
+              and (:branchId is null or c.mainBranchId = :branchId)
+            order by lower(p.firstName), lower(p.lastName), c.id
+            """)
+    List<Object[]> listForReport(UUID tenantId, ActivationStatus status, UUID branchId, Pageable page);
+
+    /** Contract C22 (009) - how many clients, by main branch and status. */
+    @Query("""
+            select c.mainBranchId, c.status, count(c) from Client c
+            where c.tenantId = :tenantId
+            group by c.mainBranchId, c.status
+            """)
+    List<Object[]> countByBranchAndStatus(UUID tenantId);
 }

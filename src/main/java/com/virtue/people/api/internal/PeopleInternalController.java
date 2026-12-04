@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Contracts C1, C2 and C3 — what other services may learn about a person.
+ * Contracts C1, C2, C3 and C22 — what other services may learn about a person.
  *
  * <p>Private network only, never through the client-facing gateway. Each call
  * names its tenant explicitly: C1 in its body, because Auth has no session yet
@@ -74,6 +74,53 @@ public class PeopleInternalController {
                     "At most " + MAX_IDENTIFIERS + " identifiers may be requested at once.");
         }
         return directory.summaries(request.clientIds(), request.staffIds());
+    }
+
+    /**
+     * C22 (009) - the gym's clients for a report, by name, paged. Exactly the
+     * fields of the contract: no document, contact, birth date or custom field
+     * (009 Clarification Q2).
+     */
+    @GetMapping("/clients")
+    public PeopleDirectory.ClientPage clients(
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String status,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) UUID mainBranchId,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "50") int limit,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String cursor) {
+        if (limit < 1 || limit > 200) {
+            throw badRequest("limit");
+        }
+        int offset;
+        try {
+            offset = cursor == null ? 0 : Integer.parseInt(cursor);
+        } catch (NumberFormatException e) {
+            throw badRequest("cursor");
+        }
+        if (offset < 0) {
+            throw badRequest("cursor");
+        }
+        com.virtue.people.domain.person.ActivationStatus wanted;
+        try {
+            wanted = status == null ? null : com.virtue.people.domain.person.ActivationStatus.valueOf(status);
+        } catch (IllegalArgumentException e) {
+            throw badRequest("status");
+        }
+        return directory.clientList(wanted, mainBranchId, offset, limit);
+    }
+
+    /** C22 (009) - client counts by status, by main branch ({@code groupBy=mainBranch}) or for the gym. */
+    @GetMapping("/clients/counts")
+    public PeopleDirectory.ClientCounts clientCounts(
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "none") String groupBy) {
+        if (!groupBy.equals("none") && !groupBy.equals("mainBranch")) {
+            throw badRequest("groupBy");
+        }
+        return directory.clientCounts(groupBy.equals("mainBranch"));
+    }
+
+    private ApiException badRequest(String field) {
+        return new ApiException(HttpStatus.BAD_REQUEST, ErrorTypes.VALIDATION_FAILED, "Malformed request",
+                "The '" + field + "' parameter is not valid.");
     }
 
     private int size(List<UUID> ids) {

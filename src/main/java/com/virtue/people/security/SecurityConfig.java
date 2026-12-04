@@ -120,6 +120,9 @@ public class SecurityConfig {
                                 .hasAuthority("SCOPE_people:person-summary")
                         .requestMatchers(HttpMethod.POST, "/internal/v1/people/summaries")
                                 .hasAuthority("SCOPE_people:person-summaries")
+                        // C22 (009): granted to Reporting only.
+                        .requestMatchers(HttpMethod.GET, "/internal/v1/clients", "/internal/v1/clients/counts")
+                                .hasAuthority("SCOPE_people:clients-list")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(serviceTokens)))
                 // After authorization, so a caller without a token is told 401

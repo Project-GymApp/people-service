@@ -3,7 +3,7 @@ info:
   title: People Service — Service-to-Service API
   version: 1.0.0
   description: |
-    The four contracts 001 FR-250 assigns to this service. Read-only, safe to
+    The four contracts 001 FR-250 assigns to this service, and C22 for Reporting (009). Read-only, safe to
     retry, and served on the private network only — never through the
     client-facing gateway.
 
@@ -149,6 +149,103 @@ paths:
                       $ref: '#/components/schemas/PersonSummary'
         '422':
           description: More than 500 identifiers were requested.
+
+  /internal/v1/clients:
+    get:
+      summary: C22 (009) — the gym's clients for a report
+      description: |
+        By display name, then id. Exactly these fields: no document, contact,
+        birth date or custom field (009 Clarification Q2). Scope
+        people:clients-list, granted to Reporting only.
+      parameters:
+        - $ref: '#/components/parameters/TenantHeader'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [ACTIVE, INACTIVE]
+        - name: mainBranchId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: cursor
+          in: query
+          description: Opaque; the previous page's nextCursor.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: One page of the gym's clients.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        clientId:
+                          type: string
+                          format: uuid
+                        displayName:
+                          type: string
+                        status:
+                          type: string
+                          enum: [ACTIVE, INACTIVE]
+                        mainBranchId:
+                          type: [string, 'null']
+                          format: uuid
+                        registrationDate:
+                          type: string
+                          format: date
+                  nextCursor:
+                    type: [string, 'null']
+        '400':
+          description: A malformed limit, cursor or status.
+
+  /internal/v1/clients/counts:
+    get:
+      summary: C22 (009) — client counts by status
+      parameters:
+        - $ref: '#/components/parameters/TenantHeader'
+        - name: groupBy
+          in: query
+          schema:
+            type: string
+            enum: [none, mainBranch]
+            default: none
+      responses:
+        '200':
+          description: Active and inactive clients, for the gym or per main branch.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  groups:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        mainBranchId:
+                          type: [string, 'null']
+                          format: uuid
+                        active:
+                          type: integer
+                        inactive:
+                          type: integer
+        '400':
+          description: An unknown grouping.
 
   /internal/v1/staff/{staffId}/active:
     get:

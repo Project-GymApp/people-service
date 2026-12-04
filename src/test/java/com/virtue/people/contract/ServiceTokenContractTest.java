@@ -42,6 +42,8 @@ class ServiceTokenContractTest extends IntegrationTestBase {
                 case "C3" -> post("/internal/v1/people/summaries")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"clientIds\":[]}");
+                case "C22" -> get("/internal/v1/clients");
+                case "C22 counts" -> get("/internal/v1/clients/counts");
                 default -> throw new IllegalArgumentException(name);
             };
             return request.header(InternalTenantFilter.TENANT_HEADER, TENANT.toString());
@@ -58,7 +60,9 @@ class ServiceTokenContractTest extends IntegrationTestBase {
                 new Contract("C1", "people:resolve-login", "people:staff-active"),
                 new Contract("C4", "people:staff-active", "people:resolve-login"),
                 new Contract("C2", "people:person-summary", "people:staff-active"),
-                new Contract("C3", "people:person-summaries", "people:person-summary"));
+                new Contract("C3", "people:person-summaries", "people:person-summary"),
+                new Contract("C22", "people:clients-list", "people:person-summaries"),
+                new Contract("C22 counts", "people:clients-list", "people:person-summaries"));
     }
 
     private int status(MockHttpServletRequestBuilder request, String token) throws Exception {

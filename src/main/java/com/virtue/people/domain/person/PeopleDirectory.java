@@ -144,6 +144,67 @@ public class PeopleDirectory {
                         .toList());
     }
 
+    /**
+     * Contract C22 (009) - the gym's clients for a report: exactly identity,
+     * status, main branch and registration date. Never a document, contact,
+     * birth date or custom field (009 Clarification Q2).
+     */
+    @Transactional(readOnly = true)
+    public ClientPage clientList(ActivationStatus status, UUID mainBranchId, int offset, int limit) {
+        UUID tenantId = TenantContext.require();
+        // One extra row tells whether another page follows.
+        List<Object[]> rows = clients.listForReport(tenantId, status, mainBranchId, new OffsetLimit(offset, limit + 1));
+        List<ClientListing> items = rows.stream().limit(limit).map(r -> {
+            Client c = (Client) r[0];
+            Person p = (Person) r[1];
+            return new ClientListing(c.getId(), p.displayName(), c.getStatus().name(), c.getMainBranchId(),
+                    c.getRegistrationDate());
+        }).toList();
+        return new ClientPage(items, rows.size() > limit ? String.valueOf(offset + limit) : null);
+    }
+
+    /** Contract C22 (009) - client counts by status, by main branch or for the whole gym. */
+    @Transactional(readOnly = true)
+    public ClientCounts clientCounts(boolean byMainBranch) {
+        UUID tenantId = TenantContext.require();
+        Map<UUID, long[]> by = new java.util.LinkedHashMap<>();
+        UUID none = new UUID(0, 0);
+        for (Object[] r : clients.countByBranchAndStatus(tenantId)) {
+            UUID key = byMainBranch ? (r[0] == null ? none : (UUID) r[0]) : none;
+            long[] n = by.computeIfAbsent(key, k -> new long[2]);
+            n[r[1] == ActivationStatus.ACTIVE ? 0 : 1] += (Long) r[2];
+        }
+        return new ClientCounts(by.entrySet().stream()
+                .map(e -> new ClientCount(e.getKey().equals(none) ? null : e.getKey(), e.getValue()[0], e.getValue()[1]))
+                .toList());
+    }
+
+    /** Paging by an exact offset - PageRequest only knows whole pages of one size. */
+    record OffsetLimit(long offset, int limit) implements org.springframework.data.domain.Pageable {
+        @Override public int getPageNumber() { return (int) (offset / limit); }
+        @Override public int getPageSize() { return limit; }
+        @Override public long getOffset() { return offset; }
+        @Override public org.springframework.data.domain.Sort getSort() { return org.springframework.data.domain.Sort.unsorted(); }
+        @Override public org.springframework.data.domain.Pageable next() { return new OffsetLimit(offset + limit, limit); }
+        @Override public org.springframework.data.domain.Pageable previousOrFirst() { return new OffsetLimit(Math.max(0, offset - limit), limit); }
+        @Override public org.springframework.data.domain.Pageable first() { return new OffsetLimit(0, limit); }
+        @Override public org.springframework.data.domain.Pageable withPage(int page) { return new OffsetLimit((long) page * limit, limit); }
+        @Override public boolean hasPrevious() { return offset > 0; }
+    }
+
+    public record ClientListing(UUID clientId, String displayName, String status, UUID mainBranchId,
+            java.time.LocalDate registrationDate) {
+    }
+
+    public record ClientPage(List<ClientListing> items, String nextCursor) {
+    }
+
+    public record ClientCount(UUID mainBranchId, long active, long inactive) {
+    }
+
+    public record ClientCounts(List<ClientCount> groups) {
+    }
+
     private Person requirePerson(UUID userId, UUID tenantId) {
         return people.findByIdAndTenantId(userId, tenantId)
                 .orElseThrow(() -> ApiException.notFound("That person"));
