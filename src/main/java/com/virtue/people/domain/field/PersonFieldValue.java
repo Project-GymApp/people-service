@@ -16,8 +16,7 @@ import java.util.UUID;
  * storage one.
  *
  * <p>This is personal data, and the most easily forgotten kind — it never
- * appears in a contract response, an event payload, a log or a trace
- * (spec FR-046).
+ * appears in a contract response, an event payload, a log or a trace.
  */
 @Entity
 @Table(name = "user_field_values")
@@ -58,7 +57,7 @@ public class PersonFieldValue {
         return recorded;
     }
 
-    /** Replaces the answer: a person holds at most one per field (FR-041). */
+    /** Replaces the answer: a person holds at most one per field. */
     public void change(String value) {
         this.value = value;
         this.updatedAt = Instant.now();

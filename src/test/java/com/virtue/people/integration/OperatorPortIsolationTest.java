@@ -15,7 +15,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 
 /**
  * The operator surface is a different door, not a more privileged version of the
- * staff one (spec FR-051, SC-009).
+ * staff one.
  *
  * <p>Separate ports rather than a path prefix, so one misconfigured route cannot
  * put the creation of a gym's first employee on the internet — and so "not

@@ -75,7 +75,7 @@ class OwnerProvisioningTest extends IntegrationTestBase {
             Staff profile = staff.findById(owner.staffId()).orElseThrow();
             assertThat(profile.getUserId()).isEqualTo(owner.userId());
             assertThat(profile.isActive()).isTrue();
-            // The gym may have no branches yet (spec FR-057).
+            // The gym may have no branches yet.
             assertThat(profile.getMainBranchId()).isNull();
 
             Position position = positions.findById(owner.positionId()).orElseThrow();
@@ -115,9 +115,9 @@ class OwnerProvisioningTest extends IntegrationTestBase {
         // returns its own normalised rendering rather than the bytes written.
         String payload = event.getPayload().replaceAll("\\s", "");
         // There is no staff actor at provisioning time: this IS the gym's first
-        // employee (spec FR-058).
+        // employee.
         assertThat(payload).contains("\"actorType\":\"SYSTEM\"");
-        // Absent is JSON null, as 001's envelope says - never "" (spec FR-117).
+        // Absent is JSON null, as the shared envelope says - never "".
         assertThat(payload).contains("\"actorStaffId\":null");
         assertThat(payload).contains(owner.staffId().toString());
         assertThat(event.getPublishedAt()).isNull();
@@ -130,7 +130,7 @@ class OwnerProvisioningTest extends IntegrationTestBase {
 
         ProvisionedOwner owner = provisioning.provisionOwner(tenantId, details("ana"));
 
-        // Sign-in is step four and belongs to Auth (spec FR-055). The schema-wide
+        // Sign-in is step four and belongs to Auth. The schema-wide
         // guarantee is NoCredentialMaterialTest; this asserts the operation does
         // not pretend otherwise by returning something usable.
         assertThat(owner.staffId()).isNotNull();

@@ -20,17 +20,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Contracts C1, C2, C3 and C22 — what other services may learn about a person.
+ * What other services may learn about a person.
  *
  * <p>Private network only, never through the client-facing gateway. Each call
- * names its tenant explicitly: C1 in its body, because Auth has no session yet
- * when it asks, and the others in {@code X-Virtue-Tenant-Id} (research R-006).
+ * names its tenant explicitly: login resolution in its body, because Auth has no
+ * session yet when it asks, and the others in {@code X-Virtue-Tenant-Id}.
  */
 @RestController
 @RequestMapping("/internal/v1")
 public class PeopleInternalController {
 
-    /** Matches contract C3; Reporting pages rather than asking for more. */
+    /** The published batch limit; Reporting pages rather than asking for more. */
     private static final int MAX_IDENTIFIERS = 500;
 
     private final PeopleDirectory directory;
@@ -40,12 +40,11 @@ public class PeopleInternalController {
     }
 
     /**
-     * C1 — resolve a login identifier.
+     * Resolves a login identifier.
      *
      * <p>Always 200, whether or not anyone holds that identifier. Auth turns both
      * a {@code found: false} and a failed password check into the same "invalid
-     * credentials", so this contract cannot be used to enumerate accounts
-     * (spec FR-091, SC-012).
+     * credentials", so this endpoint cannot be used to enumerate accounts.
      *
      * <p>Counting and throttling attempts belongs to Auth, which owns the
      * counters; doing it here as well would rate-limit the wrong thing.
@@ -77,9 +76,8 @@ public class PeopleInternalController {
     }
 
     /**
-     * C22 (009) - the gym's clients for a report, by name, paged. Exactly the
-     * fields of the contract: no document, contact, birth date or custom field
-     * (009 Clarification Q2).
+     * The gym's clients for a report, by name, paged. Only what a report shows:
+     * no document, contact, birth date or custom field.
      */
     @GetMapping("/clients")
     public PeopleDirectory.ClientPage clients(
@@ -108,7 +106,7 @@ public class PeopleInternalController {
         return directory.clientList(wanted, mainBranchId, offset, limit);
     }
 
-    /** C22 (009) - client counts by status, by main branch ({@code groupBy=mainBranch}) or for the gym. */
+    /** Client counts by status, by main branch ({@code groupBy=mainBranch}) or for the gym. */
     @GetMapping("/clients/counts")
     public PeopleDirectory.ClientCounts clientCounts(
             @org.springframework.web.bind.annotation.RequestParam(defaultValue = "none") String groupBy) {

@@ -16,7 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * A retry must complete the sequence, not start a second one (spec FR-053).
+ * A retry must complete the sequence, not start a second one.
  *
  * <p>Idempotency rests on the person's natural key within the tenant rather than
  * an idempotency-key table: the data already answers the question such a table

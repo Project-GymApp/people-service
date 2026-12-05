@@ -17,14 +17,14 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <h2>Validated once, then left alone</h2>
  * A branch must exist, belong to this gym and be <em>active</em> at the moment it
- * is assigned (spec FR-031, FR-033). It is never re-validated afterwards: when a
+ * is assigned. It is never re-validated afterwards: when a
  * gym closes a branch, the assignments that named it stay exactly as they are
- * (FR-033a, clarification C1), and the gym moves those people deliberately
+ * and the gym moves those people deliberately
  * rather than having the record rewritten under them.
  *
  * <h2>Why validation happens outside the transaction</h2>
  * The check is a network call. Making it inside the transaction that records the
- * assignment would hold a database lock open across the wire (spec FR-105), so
+ * assignment would hold a database lock open across the wire, so
  * the branch is confirmed first and the write happens after.
  */
 @Service
@@ -49,7 +49,7 @@ public class MainBranchService {
      * person.
      *
      * @throws ApiException 503 when Organization cannot be reached — the
-     *     assignment is refused rather than recorded unvalidated (spec FR-032)
+     *     assignment is refused rather than recorded unvalidated
      */
     public UUID validate(UUID branchId) {
         if (branchId == null) {

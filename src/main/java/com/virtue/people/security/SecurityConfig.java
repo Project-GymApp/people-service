@@ -92,7 +92,7 @@ public class SecurityConfig {
     }
 
     /**
-     * Other services' calls, each verified as a service token from Auth (001 C21).
+     * Other services' calls, each verified as a service token from Auth.
      *
      * <p>Its own decoder, not a bean: Boot's resource server takes the single
      * {@link JwtDecoder} bean as the session decoder. Authorities come from the
@@ -114,16 +114,16 @@ public class SecurityConfig {
                                 .hasAuthority("SCOPE_people:resolve-login")
                         .requestMatchers(HttpMethod.GET, "/internal/v1/staff/*/active")
                                 .hasAuthority("SCOPE_people:staff-active")
-                        // C31 (010): granted to Platform Subscription only.
+                        // Granted to Platform Subscription only.
                         .requestMatchers(HttpMethod.POST, "/internal/v1/tenants/*/owner")
                                 .hasAuthority("SCOPE_people:owner-create")
-                        // C2 and C3: C21's table grants these to no caller yet.
+                        // Auth grants these to no caller yet.
                         .requestMatchers(HttpMethod.GET, "/internal/v1/clients/*/summary",
                                 "/internal/v1/staff/*/summary")
                                 .hasAuthority("SCOPE_people:person-summary")
                         .requestMatchers(HttpMethod.POST, "/internal/v1/people/summaries")
                                 .hasAuthority("SCOPE_people:person-summaries")
-                        // C22 (009): granted to Reporting only.
+                        // Granted to Reporting only.
                         .requestMatchers(HttpMethod.GET, "/internal/v1/clients", "/internal/v1/clients/counts")
                                 .hasAuthority("SCOPE_people:clients-list")
                         .anyRequest().denyAll())

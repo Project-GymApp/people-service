@@ -15,7 +15,7 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 
 /**
  * What makes a token a service token for this service, and what makes one a staff
- * session (001 contract C21, "Verifying it"). The two are never interchangeable.
+ * session. The two are never interchangeable.
  */
 public final class ServiceTokenValidators {
 

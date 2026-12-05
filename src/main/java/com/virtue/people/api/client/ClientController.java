@@ -37,7 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>Every operation checks its own permission here, on this service's own
  * authority, having verified the token locally. No edge or gateway is trusted to
- * have checked first (spec FR-070, 001 FR-224), and there is no delete anywhere
+ * have checked first, and there is no delete anywhere
  * on this surface.
  */
 @RestController
@@ -62,7 +62,7 @@ public class ClientController {
     @PreAuthorize("hasAuthority('clients.create')")
     public Registration register(@Valid @RequestBody RegisterClientRequest request) {
         // Validated before the transaction opens: a cross-service call inside one
-        // would hold a database lock open across the network (spec FR-105).
+        // would hold a database lock open across the network.
         UUID branchId = mainBranch.validate(request.mainBranchId());
 
         Registration registration = clients.register(new NewClient(request.documentType(), request.documentNumber(),
@@ -73,7 +73,7 @@ public class ClientController {
 
         // Required fields are enforced at registration, which is the operation
         // that presents them — people registered before a field became required
-        // stay valid (spec FR-042).
+        // stay valid.
         fields.record(registration.userId(), request.customFields(), true);
         return registration;
     }
@@ -149,7 +149,7 @@ public class ClientController {
             String emergencyContactName,
             String emergencyContactPhone,
             String notes,
-            /* What the gym asks that Virtue does not ship (spec FR-040). */
+            /* What the gym asks that Virtue does not ship. */
             java.util.Map<String, String> customFields) {
     }
 

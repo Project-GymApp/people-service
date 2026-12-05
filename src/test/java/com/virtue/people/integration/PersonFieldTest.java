@@ -107,7 +107,7 @@ class PersonFieldTest extends IntegrationTestBase {
 
         // Still readable, and still editable: a gym deciding today that it wants
         // everyone's blood type has not invalidated everyone who joined before
-        // it thought to ask (spec FR-042).
+        // it thought to ask.
         MvcResult read = mockMvc.perform(get("/api/v1/people/{id}", userId)
                 .header("Authorization", bearer("users.read"))).andReturn();
         assertThat(read.getResponse().getStatus()).isEqualTo(200);
@@ -167,7 +167,7 @@ class PersonFieldTest extends IntegrationTestBase {
         mockMvc.perform(post("/api/v1/person-fields/{id}/deactivate", fieldId)
                 .header("Authorization", bearer("user_fields.write"))).andReturn();
 
-        // The answers are the gym's data, not the field's (spec FR-045).
+        // The answers are the gym's data, not the field's.
         assertThat(customFields(userId)).containsEntry(name, "recorded");
     }
 

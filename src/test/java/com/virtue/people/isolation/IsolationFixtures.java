@@ -27,7 +27,7 @@ final class IsolationFixtures {
     static final UUID TENANT_A = UUID.fromString("aaaaaaaa-1111-1111-1111-111111111111");
     static final UUID TENANT_B = UUID.fromString("bbbbbbbb-2222-2222-2222-222222222222");
 
-    /** The same person, in both gyms. Two unrelated records (spec FR-063). */
+    /** The same person, in both gyms. Two unrelated records. */
     static final String SHARED_EMAIL = "maria@example.com";
     static final String SHARED_DOCUMENT = "1020304050";
 

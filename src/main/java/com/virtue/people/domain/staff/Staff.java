@@ -16,11 +16,11 @@ import java.util.UUID;
  *
  * <p>Deactivating one removes that person's access to Virtue, by way of the
  * event Auth consumes to destroy their credential and revoke their sessions
- * (spec FR-025, 001 FR-221b). This service never writes into Auth and never
+ * This service never writes into Auth and never
  * needs Auth reachable to do it.
  *
  * <p>There is no way to remove an employee profile from a person: deactivation
- * is the only exit, so the employment record survives (spec FR-026).
+ * is the only exit, so the employment record survives.
  */
 @Entity
 @Table(name = "staff")
@@ -83,7 +83,7 @@ public class Staff {
         touch();
     }
 
-    /** Validated against Organization before it reaches here (spec FR-031). */
+    /** Validated against Organization before it reaches here. */
     public void assignMainBranch(UUID branchId) {
         this.mainBranchId = branchId;
         touch();

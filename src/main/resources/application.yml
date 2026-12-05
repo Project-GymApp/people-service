@@ -4,7 +4,7 @@ spring:
 
   # The application connects as the RESTRICTED role, never as the table owner.
   # It must hold no BYPASSRLS and no DELETE grant — that is what makes the
-  # row-level security policies unbypassable (data-model.md, research R-001).
+  # row-level security policies unbypassable.
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/people}
     username: ${DB_USERNAME:virtue_people_app}
@@ -19,7 +19,7 @@ spring:
       # generic plan for it. For client search, whose filters are all
       # "param is null or ..." with a LIKE prefix, that generic plan cannot use
       # the name indexes: one member among ten thousand took 53 s instead of
-      # under 1 (SC-005). Set at connection start, outside any transaction.
+      # under 1. Set at connection start, outside any transaction.
       data-source-properties:
         options: "-c plan_cache_mode=force_custom_plan"
 
@@ -76,7 +76,7 @@ management:
         enabled: true
   health:
     # The broker being unreachable must not take this service out of rotation.
-    # Events accumulate in the outbox and drain when it returns (spec FR-081);
+    # Events accumulate in the outbox and drain when it returns;
     # reporting DOWN would make an orchestrator stop routing gym traffic to a
     # service that is perfectly able to serve it.
     rabbit:
@@ -84,15 +84,15 @@ management:
 
 virtue:
   # Token verification only. This service never issues a token and never calls
-  # Auth to authorize a request (001 FR-223). Keys come from Auth's published
-  # JWKS (C13), fetched and cached; every token is verified here, RS256 only.
+  # Auth to authorize a request. Keys come from Auth's published JWKS, fetched
+  # and cached; every token is verified here, RS256 only.
   security:
     jwt:
       jwks-uri: ${JWT_JWKS_URI:http://localhost:8083/internal/v1/.well-known/jwks.json}
       issuer: ${JWT_ISSUER:virtue-auth}
 
-  # Operator surface: separate port, static credential, no operator accounts
-  # (spec FR-051, FR-052). The port is never published outside a trusted network.
+  # Operator surface: separate port, static credential, no operator accounts.
+  # The port is never published outside a trusted network.
   operator:
     port: ${OPERATOR_PORT:9082}
     credential: ${OPERATOR_CREDENTIAL:}
@@ -101,14 +101,14 @@ virtue:
     organization:
       base-url: ${ORGANIZATION_BASE_URL:http://organization-service:8081}
       # One attempt, no in-request retry: a staff member is waiting, and a second
-      # attempt costs another 2s to reach the same answer (contracts/README.md).
+      # attempt costs another 2s to reach the same answer.
       timeout: ${ORGANIZATION_TIMEOUT:2s}
 
   outbox:
     relay:
       enabled: true
       # 5s poll and 10 attempts is what puts the activity staleness bound at
-      # 60 seconds (FR-084, contracts/README.md).
+      # 60 seconds.
       poll-interval: 5s
       batch-size: 100
       max-attempts: 10

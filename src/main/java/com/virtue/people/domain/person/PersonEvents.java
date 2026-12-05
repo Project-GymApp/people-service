@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  *
  * <p>Payloads carry identifiers, a display name and the names of changed fields
  * — never a document, contact detail, address, emergency contact, observation or
- * custom field value (spec FR-046, FR-080). They are built here rather than by
+ * custom field value. They are built here rather than by
  * serialising an entity, because serialising an entity is exactly how personal
  * data escapes into a message nobody meant to send.
  */

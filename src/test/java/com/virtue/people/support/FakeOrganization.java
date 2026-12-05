@@ -15,7 +15,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * A stand-in for the Organization Service's C5 contract.
+ * A stand-in for the Organization Service's branch read.
  *
  * <p>A real HTTP server on a random port rather than a mocked bean: replacing
  * the client with a mock would create a second Spring context, and the operator
@@ -112,8 +112,8 @@ public final class FakeOrganization {
     }
 
     private static void handle(HttpExchange exchange) throws IOException {
-        // C5 takes the caller's forwarded staff session and nothing else (001
-        // C21), as the real Organization does.
+        // The caller's forwarded staff session and nothing else, as the real
+        // Organization takes.
         if (!isStaffSession(exchange.getRequestHeaders().getFirst("Authorization"))) {
             exchange.sendResponseHeaders(401, -1);
             exchange.close();

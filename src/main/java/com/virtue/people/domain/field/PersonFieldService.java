@@ -24,7 +24,7 @@ import tools.jackson.databind.ObjectMapper;
  *
  * <h2>Required applies going forward, never backwards</h2>
  * A gym that decides today it wants everyone's blood type has not thereby made
- * every existing member invalid (spec FR-042). Requiring it stops the next
+ * every existing member invalid. Requiring it stops the next
  * registration that omits it; it does not reach back and break the records of
  * people who joined before anyone thought to ask.
  */

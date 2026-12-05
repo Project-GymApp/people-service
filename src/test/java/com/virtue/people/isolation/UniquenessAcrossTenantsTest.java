@@ -19,8 +19,7 @@ import org.junit.jupiter.api.Test;
  * including rows the current tenant's policy hides. So this is the one place
  * row-level security does not protect the service by itself: a global index on
  * {@code lower(email)} would refuse a registration in gym B because gym A
- * already holds that address — the refusal disclosing a person in another gym
- * (spec FR-063, SC-003).
+ * already holds that address — the refusal disclosing a person in another gym.
  *
  * <p>No single-tenant fixture would ever notice. This one would.
  */
@@ -67,7 +66,7 @@ class UniquenessAcrossTenantsTest extends IntegrationTestBase {
             IsolationFixtures.person(owner, IsolationFixtures.TENANT_A, email,
                     "DOC-" + UUID.randomUUID(), "Ana", "Ruiz");
 
-            // Email is the sign-in identifier (001 contract C1). Two people
+            // Email is the sign-in identifier. Two people
             // differing only in case would be an account-confusion defect in the
             // one field the platform authenticates against.
             assertThatThrownBy(() -> IsolationFixtures.person(owner, IsolationFixtures.TENANT_A,

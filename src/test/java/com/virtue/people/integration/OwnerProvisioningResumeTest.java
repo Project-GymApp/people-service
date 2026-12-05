@@ -30,7 +30,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Provisioning is a sequence of idempotent steps, not a transaction across
  * services. There is no rollback and no compensating saga: an interrupted
  * sequence leaves an unusable tenant, and a retry resumes from wherever it
- * stopped (001 FR-217, spec SC-008).
+ * stopped.
  *
  * <p>The interruptions here are simulated by leaving the world in each state a
  * crash could leave it in, then calling the operation again.

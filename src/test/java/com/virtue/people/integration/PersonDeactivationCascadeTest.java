@@ -21,7 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Clarification C2, from the outside.
+ * A person and their profiles leave together, seen from the outside.
  *
  * <p>The database already refuses an active profile under an inactive person
  * ({@code PersonStatusInvariantTest} proves that over raw JDBC). This is the
@@ -142,7 +142,7 @@ class PersonDeactivationCascadeTest extends IntegrationTestBase {
         String positionId = (String) json.readValue(
                 position.getResponse().getContentAsString(), Map.class).get("positionId");
 
-        // The same person, hired: one record, two roles (spec FR-006).
+        // The same person, hired: one record, two roles.
         MvcResult staff = mockMvc.perform(post("/api/v1/staff")
                         .header("Authorization", bearer("staff.create"))
                         .contentType(MediaType.APPLICATION_JSON)

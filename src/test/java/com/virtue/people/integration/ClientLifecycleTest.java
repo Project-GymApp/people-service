@@ -40,7 +40,7 @@ class ClientLifecycleTest extends IntegrationTestBase {
         assertThat(client.get("userId")).isNotNull();
         assertThat(client.get("registrationDate")).isNotNull();
         // Nothing about enrollments or memberships is required, referenced or
-        // created: those belong to Membership and Billing (spec FR-011).
+        // created: those belong to Membership and Billing.
         assertThat(client.keySet()).containsExactlyInAnyOrder(
                 "clientId", "userId", "registrationDate");
     }

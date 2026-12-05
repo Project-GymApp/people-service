@@ -24,8 +24,8 @@ import tools.jackson.databind.ObjectMapper;
  * cannot answer.
  *
  * <p>This is the one cross-service call this service makes, and it gates a
- * write, so it fails closed: no branch is ever recorded unvalidated (spec
- * FR-031, FR-032). Everything that does not need a branch keeps working while
+ * write, so it fails closed: no branch is ever recorded unvalidated. Everything
+ * that does not need a branch keeps working while
  * Organization is down — that is the difference between a degraded service and a
  * stopped one.
  */
@@ -63,7 +63,7 @@ class MainBranchAssignmentTest extends IntegrationTestBase {
 
         MvcResult result = assignBranch(clientId, closed);
 
-        // Clarification C1: a new assignment requires a branch the gym is still
+        // A new assignment requires a branch the gym is still
         // operating. Existing assignments to a closed branch are a different
         // question, and they persist.
         assertThat(result.getResponse().getStatus()).isEqualTo(422);
@@ -122,8 +122,8 @@ class MainBranchAssignmentTest extends IntegrationTestBase {
 
         FakeOrganization.close(branch);
 
-        // 002 promised deactivation never touches assignments, and this service
-        // never re-validates one (spec FR-033a, FR-034). Moving people off a
+        // Organization never touches assignments when it deactivates a branch,
+        // and this service never re-validates one. Moving people off a
         // closed branch is a deliberate operation, not a side effect.
         assertThat(read(clientId).get("mainBranchId")).isEqualTo(branch.toString());
         assertThat(read(clientId).get("status")).isEqualTo("ACTIVE");

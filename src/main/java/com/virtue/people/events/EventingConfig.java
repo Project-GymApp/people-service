@@ -5,8 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-/** Consumers declare their own queues and bindings; this service does not know who listens.
- Auth binds to people.staff.deactivated (001 FR-221b); Audit binds to all seven. */
+/** Consumers declare their own queues and bindings; this service does not know who listens. */
 @Configuration
 @EnableScheduling
 public class EventingConfig {

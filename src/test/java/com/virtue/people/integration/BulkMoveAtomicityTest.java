@@ -142,7 +142,7 @@ class BulkMoveAtomicityTest extends IntegrationTestBase {
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
         assertThat(json.readValue(result.getResponse().getContentAsString(), Map.class)
                 .get("moved")).isEqualTo(200);
-        // SC-023 allows a minute. One short transaction of primary-key updates
+        // The budget is a minute. One short transaction of primary-key updates
         // should be nowhere near it, and if it ever is, something has changed
         // that deserves noticing.
         assertThat(took).isLessThan(Duration.ofSeconds(60));

@@ -9,14 +9,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Contract C4 — confirm an employee exists and is active.
+ * Confirms an employee exists and is active.
  *
  * <p>Called by Auth before it creates a credential or grants a role, and by
  * Organization before it records a tenant owner or a branch manager. Both arrive
  * with no session: Organization's call happens during provisioning, where no
  * staff session for that tenant can exist at all, which is why the tenant
  * travels in {@code X-Virtue-Tenant-Id} and {@code InternalTenantFilter} refuses
- * a request without it (research R-006).
+ * a request without it.
  */
 @RestController
 @RequestMapping("/internal/v1/staff")

@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Virtue and the reason the product exists.
  *
  * <p>Nothing here deletes. A client who leaves is deactivated and keeps every
- * detail recorded about them (Constitution VII), and the database withholds the
+ * detail recorded about them, and the database withholds the
  * DELETE privilege so that stays true even if this class is wrong.
  */
 @Service
@@ -38,12 +38,12 @@ public class ClientService {
 
     /**
      * Registers a person as a client, or gives an existing person the client
-     * profile they do not have yet (spec FR-006). A trainer who joins the gym she
+     * profile they do not have yet. A trainer who joins the gym she
      * works in is one person with two roles, not two records.
      *
      * <p>The main branch must already have been validated by the caller: this
      * runs in a transaction, and a cross-service call inside one would hold a
-     * database lock open across the network (spec FR-105).
+     * database lock open across the network.
      */
     @Transactional
     public Registration register(NewClient details, UUID validatedBranchId) {
@@ -114,7 +114,7 @@ public class ClientService {
         client.deactivate();
         // The fate of an active membership is Membership and Billing's to decide
         // when it exists; this service publishes the fact and touches nothing
-        // that is not its own (spec FR-014).
+        // that is not its own.
         events.clientDeactivated(client.getId());
     }
 

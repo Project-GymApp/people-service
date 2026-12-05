@@ -22,13 +22,13 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Contract C4, exercised as its consumers call it.
+ * The active-employee check, exercised as its consumers call it.
  *
  * <p>Organization calls this during provisioning, before it will record a tenant
  * owner; Auth calls it before creating a credential. Neither can present a
  * session token — provisioning happens before any staff session for the tenant
  * exists — so the tenant travels in a header, and a request without it is
- * refused rather than answered from the identifier alone (research R-006).
+ * refused rather than answered from the identifier alone.
  */
 class StaffActiveContractTest extends IntegrationTestBase {
 
@@ -108,7 +108,7 @@ class StaffActiveContractTest extends IntegrationTestBase {
         MvcResult result = confirm(owner.staffId(), UUID.randomUUID().toString());
 
         // 403 would confirm the identifier is real and belongs to someone else,
-        // which is itself the disclosure FR-063 forbids.
+        // which is itself a cross-tenant disclosure.
         assertThat(result.getResponse().getStatus()).isEqualTo(404);
     }
 

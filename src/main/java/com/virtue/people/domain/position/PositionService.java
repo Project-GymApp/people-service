@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * The gym's job titles.
  *
- * <p>A job title names what someone does and grants nothing (spec FR-021). The
+ * <p>A job title names what someone does and grants nothing. The
  * permissions that decide what an employee may do in Virtue are roles, they live
  * in the Auth Service, and changing a title here changes none of them — which is
  * why a gym can rename "Recepcionista" to "Atención al cliente" without anyone
@@ -52,7 +52,7 @@ public class PositionService {
 
     /**
      * Employees already holding it keep it: a closed job title is a decision
-     * about future hiring, not a reason to rewrite anyone's record (FR-023).
+     * about future hiring, not a reason to rewrite anyone's record.
      */
     @Transactional
     public Position deactivate(UUID positionId) {

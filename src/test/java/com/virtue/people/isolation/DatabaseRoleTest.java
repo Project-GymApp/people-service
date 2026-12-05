@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
  *
  * <p>Granting {@code BYPASSRLS} to it removes every isolation guarantee in this
  * service and breaks no functional test — nothing else in the build would
- * notice. Granting {@code DELETE} would make Constitution VII a convention
- * rather than a property of the database.
+ * notice. Granting {@code DELETE} would make "nothing is ever deleted" a
+ * convention rather than a property of the database.
  */
 class DatabaseRoleTest extends IntegrationTestBase {
 

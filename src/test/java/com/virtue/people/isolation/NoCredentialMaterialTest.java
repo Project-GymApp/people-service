@@ -18,9 +18,9 @@ import org.junit.jupiter.api.Test;
  *
  * <p>The source ERD put {@code password_hash} and {@code last_login_at} on every
  * person row — including gym clients, who cannot sign in at all — inside what is
- * now the highest-volume, widest-surface service in the platform. 001 FR-284
- * moved all of it to Auth. This test is what stops a future migration quietly
- * putting it back (spec FR-004, SC-004).
+ * now the highest-volume, widest-surface service in the platform. All of it
+ * lives in Auth. This test is what stops a future migration quietly putting it
+ * back.
  */
 class NoCredentialMaterialTest extends IntegrationTestBase {
 

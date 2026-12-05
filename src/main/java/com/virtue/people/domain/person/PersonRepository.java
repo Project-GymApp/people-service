@@ -15,7 +15,7 @@ public interface PersonRepository extends JpaRepository<Person, UUID> {
 
     Optional<Person> findByIdAndTenantId(UUID id, UUID tenantId);
 
-    /** Case-insensitive: email is the sign-in identifier (001 contract C1). */
+    /** Case-insensitive: email is the sign-in identifier. */
     @Query("select p from Person p where p.tenantId = :tenantId and lower(p.email) = lower(:email)")
     Optional<Person> findByTenantAndEmail(UUID tenantId, String email);
 

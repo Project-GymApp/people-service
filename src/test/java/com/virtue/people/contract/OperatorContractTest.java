@@ -19,7 +19,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Checks the running service against the published contract rather than against
- * anyone's memory of it, so the two cannot drift apart silently (spec FR-096).
+ * anyone's memory of it, so the two cannot drift apart silently.
  */
 class OperatorContractTest extends IntegrationTestBase {
 

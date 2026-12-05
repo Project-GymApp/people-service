@@ -19,9 +19,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * 001 contract C21, "Contract tests": every internal contract here answers only a
- * service token for this service carrying that contract's scope (spec FR-113,
- * FR-114, FR-116).
+ * Every internal endpoint here answers only a service token for this service
+ * carrying that endpoint's scope.
  */
 class ServiceTokenContractTest extends IntegrationTestBase {
 

@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Finding a member again: by name at the front desk, by document when they have
  * forgotten it, by branch when a location closes.
  *
- * <p>Always bounded and paged (spec FR-013). An unbounded list over a gym's whole
+ * <p>Always bounded and paged. An unbounded list over a gym's whole
  * membership is both a denial-of-service surface and a bulk personal-data
  * surface, and no source asks for one.
  */

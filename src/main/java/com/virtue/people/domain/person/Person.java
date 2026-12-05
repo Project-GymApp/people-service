@@ -14,12 +14,12 @@ import java.util.UUID;
  * Someone a gym knows: the authority for who a person is within one tenant.
  *
  * <p>This class holds no credential material of any kind and may never hold any.
- * The Auth Service owns how a person proves who they are (spec FR-004, 001
- * FR-284), and {@code NoCredentialMaterialTest} fails the build if a field
+ * The Auth Service owns how a person proves who they are, and
+ * {@code NoCredentialMaterialTest} fails the build if a field
  * resembling one appears here.
  *
  * <p>Mapped to {@code users}, the name the source ERD gives it; the business
- * calls it a person. data-model.md carries the mapping.
+ * calls it a person.
  */
 @Entity
 @Table(name = "users")
@@ -136,7 +136,7 @@ public class Person {
     /**
      * Reactivates the person and nobody else. Each profile is reactivated
      * explicitly, so someone returning as a member does not silently regain
-     * employment and, through it, access to Virtue (spec FR-009b).
+     * employment and, through it, access to Virtue.
      */
     public void activate() {
         this.status = ActivationStatus.ACTIVE;

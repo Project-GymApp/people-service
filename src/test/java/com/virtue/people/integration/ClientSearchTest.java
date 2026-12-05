@@ -24,8 +24,7 @@ import tools.jackson.databind.ObjectMapper;
  * forgotten which email they used, by branch when a location closes.
  *
  * <p>Always bounded: an unbounded list over a gym's whole membership is both a
- * denial-of-service surface and a bulk personal-data surface (spec FR-013,
- * Assumption 9).
+ * denial-of-service surface and a bulk personal-data surface.
  */
 class ClientSearchTest extends IntegrationTestBase {
 

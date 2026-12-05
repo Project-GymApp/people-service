@@ -19,11 +19,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Clarification C1's cleanup path: who is still assigned to the branch we just
+ * The cleanup after a branch closes: who is still assigned to the branch we just
  * closed, and how a gym moves them somewhere else without editing hundreds of
  * records one at a time.
  *
- * <p>002 guarantees that closing a branch never touches the assignments naming
+ * <p>Organization guarantees that closing a branch never touches the assignments naming
  * it, and this service never re-validates one. That is deliberate — nothing
  * should rewrite a person's record as a side effect — but it leaves the gym with
  * work to do, and this is the tool for it.
@@ -32,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class BranchAssignments {
 
     /**
-     * The same cap as contract C3, so the platform has one number rather than
+     * The same cap as the batch person lookup, so the platform has one number rather than
      * two. At a few thousand people per gym the move is a short transaction well
      * inside it.
      */
@@ -53,7 +53,7 @@ public class BranchAssignments {
 
     /**
      * Who is assigned to a branch — including an inactive one, which is the
-     * whole point of the screen this serves (spec FR-037).
+     * whole point of the screen this serves.
      */
     @Transactional(readOnly = true)
     public List<Assignment> assignedTo(UUID branchId, ProfileType profileType,
@@ -95,8 +95,7 @@ public class BranchAssignments {
      *
      * <p>Anyone already on the target is left alone and produces no event; an
      * inactive profile moves as readily as an active one, because otherwise
-     * inactive people would be stranded on a closed branch for good
-     * (spec FR-039d, FR-039f).
+     * inactive people would be stranded on a closed branch for good.
      */
     @Transactional
     public MoveResult move(UUID targetBranchId, List<UUID> clientIds, List<UUID> staffIds) {
@@ -158,7 +157,7 @@ public class BranchAssignments {
         List<UUID> missing = asked.stream().filter(id -> !found.contains(id)).toList();
         if (!missing.isEmpty()) {
             // Not found, never forbidden: a record belonging to another gym must
-            // be indistinguishable from one that does not exist (spec FR-065).
+            // be indistinguishable from one that does not exist.
             throw ApiException.notFound("The " + what + " " + missing.getFirst());
         }
     }

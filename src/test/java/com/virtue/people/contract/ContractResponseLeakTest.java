@@ -29,8 +29,7 @@ import org.yaml.snakeyaml.Yaml;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Personal data must not leave this service through a contract or an event
- * (spec FR-046, FR-080, FR-093, SC-011).
+ * Personal data must not leave this service through a contract or an event.
  *
  * <p>The person in this test is given deliberately distinctive values — an
  * address, an emergency contact, an observation — so that any of them appearing

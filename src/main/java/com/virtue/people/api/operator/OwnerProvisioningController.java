@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * The operator surface: served on its own port, authenticated by a static
  * credential, and refusing any staff session token whatever permissions it
- * carries (spec FR-051, FR-052).
+ * carries.
  *
  * <p>A separate port rather than a path prefix, so one misconfigured route
  * cannot put the creation of a gym's first employee on the internet.
@@ -36,7 +36,7 @@ public class OwnerProvisioningController {
 
     /**
      * Creates the gym's owner. A retry returns the original result with 200
-     * rather than creating a second person (spec FR-053).
+     * rather than creating a second person.
      */
     @PostMapping("/{tenantId}/owner")
     public ResponseEntity<OwnerResponse> provisionOwner(@PathVariable UUID tenantId,

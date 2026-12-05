@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * No synchronous cross-service call may be made while a database transaction is
- * open (spec FR-105, 001 FR-242).
+ * open.
  *
  * <p>The failure this prevents is quiet and expensive: a transaction that holds
  * its locks while waiting two seconds for another service to answer. Under load

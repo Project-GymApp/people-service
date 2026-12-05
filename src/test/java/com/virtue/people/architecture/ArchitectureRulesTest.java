@@ -74,7 +74,7 @@ class ArchitectureRulesTest {
                 .check(classes);
     }
 
-    /** Spec FR-004, 001 FR-284: credentials live in Auth and nowhere else. */
+    /** Credentials live in Auth and nowhere else. */
     @Test
     @DisplayName("nothing in this service is named like credential material")
     void noCredentialMaterialAnywhere() {
@@ -84,7 +84,7 @@ class ArchitectureRulesTest {
                 .check(classes);
     }
 
-    /** Spec FR-103: an Auth outage must not be able to stop this service. */
+    /** An Auth outage must not be able to stop this service. */
     @Test
     @DisplayName("nothing calls the Auth Service")
     void noAuthClientExists() {
@@ -95,7 +95,7 @@ class ArchitectureRulesTest {
                 .check(classes);
     }
 
-    /** Spec FR-015, Constitution IV: another service's history is not stored here. */
+    /** Another service's history is not stored here. */
     @Test
     @DisplayName("no membership, charge or payment data is persisted here")
     void noForeignBusinessDataIsPersisted() {
@@ -109,7 +109,7 @@ class ArchitectureRulesTest {
                 .check(classes);
     }
 
-    /** Spec FR-026: deactivation is the only exit from a profile. */
+    /** Deactivation is the only exit from a profile. */
     @Test
     @DisplayName("no operation removes a profile from a person")
     void noProfileRemovalExists() {
@@ -120,7 +120,7 @@ class ArchitectureRulesTest {
                 .check(classes);
     }
 
-    /** Spec FR-085: consuming another service's events is a dependency on it. */
+    /** Consuming another service's events is a dependency on it. */
     @Test
     @DisplayName("this service listens to no messages")
     void noMessageListenersExist() {

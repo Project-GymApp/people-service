@@ -58,7 +58,7 @@ public interface ClientRepository extends JpaRepository<Client, UUID> {
             String email, String namePrefix, UUID after, Limit limit);
 
     /**
-     * Contract C22 (009) - the gym's clients for a report, by name. Offset paging
+     * The gym's clients for a report, by name. Offset paging
      * is enough here: a report is read, not edited, while it is paged.
      */
     @Query("""
@@ -70,7 +70,7 @@ public interface ClientRepository extends JpaRepository<Client, UUID> {
             """)
     List<Object[]> listForReport(UUID tenantId, ActivationStatus status, UUID branchId, Pageable page);
 
-    /** Contract C22 (009) - how many clients, by main branch and status. */
+    /** How many clients, by main branch and status. */
     @Query("""
             select c.mainBranchId, c.status, count(c) from Client c
             where c.tenantId = :tenantId

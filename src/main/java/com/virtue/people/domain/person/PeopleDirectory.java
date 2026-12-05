@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>Deliberately narrower than the tenant-facing view: identity, status,
  * display name, main branch, and an employee's job title. Never a document,
  * contact detail, address, emergency contact, observation or custom field value
- * (spec FR-093). Enrolling someone does not require knowing their address, and a
+ * Enrolling someone does not require knowing their address, and a
  * platform where every service holds every detail is one leak away from holding
  * it publicly.
  *
@@ -51,12 +51,12 @@ public class PeopleDirectory {
     }
 
     /**
-     * Contract C1 — resolve a login identifier at sign-in.
+     * Resolves a login identifier at sign-in.
      *
      * <p>Carries no secret in either direction: this service holds none, and Auth
      * verifies the password against its own store. The answer is the same shape
-     * whether or not the identifier exists, so the contract cannot be used to
-     * discover who has an account (spec FR-091).
+     * whether or not the identifier exists, so the call cannot be used to
+     * discover who has an account.
      *
      * <p>The tenant comes from the request body: the caller has no session yet,
      * which is the whole point of the call.
@@ -72,15 +72,15 @@ public class PeopleDirectory {
 
         Optional<Staff> profile = staff.findByUserIdAndTenantId(person.get().getId(), tenantId);
         // A null staffId is how Auth learns this person cannot sign in:
-        // credentials exist only for employees (001 FR-221a). The employee
+        // credentials exist only for employees. The employee
         // status alone is enough for its decision, because no profile can be
-        // active under an inactive person (spec FR-009).
+        // active under an inactive person.
         return new LoginIdentity(true, person.get().getId(),
                 profile.map(Staff::getId).orElse(null),
                 profile.map(p -> p.getStatus().name()).orElse(null));
     }
 
-    /** Contract C2 — a client, as another service is allowed to see them. */
+    /** A client, as another service is allowed to see them. */
     @Transactional(readOnly = true)
     public PersonSummary clientSummary(UUID clientId) {
         UUID tenantId = TenantContext.require();
@@ -91,7 +91,7 @@ public class PeopleDirectory {
         return PersonSummary.ofClient(client, person);
     }
 
-    /** Contract C2 — an employee, likewise. */
+    /** An employee, likewise. */
     @Transactional(readOnly = true)
     public PersonSummary staffSummary(UUID staffId) {
         UUID tenantId = TenantContext.require();
@@ -106,7 +106,7 @@ public class PeopleDirectory {
     }
 
     /**
-     * Contract C3 — many at once, because Reporting listing a hundred payments
+     * Many at once, because Reporting listing a hundred payments
      * should not make a hundred calls across a service boundary.
      *
      * <p>Unknown identifiers are omitted rather than raising: a report naming a
@@ -145,9 +145,8 @@ public class PeopleDirectory {
     }
 
     /**
-     * Contract C22 (009) - the gym's clients for a report: exactly identity,
-     * status, main branch and registration date. Never a document, contact,
-     * birth date or custom field (009 Clarification Q2).
+     * The gym's clients for a report: exactly identity, status, main branch and
+     * registration date. Never a document, contact, birth date or custom field.
      */
     @Transactional(readOnly = true)
     public ClientPage clientList(ActivationStatus status, UUID mainBranchId, int offset, int limit) {
@@ -163,7 +162,7 @@ public class PeopleDirectory {
         return new ClientPage(items, rows.size() > limit ? String.valueOf(offset + limit) : null);
     }
 
-    /** Contract C22 (009) - client counts by status, by main branch or for the whole gym. */
+    /** Client counts by status, by main branch or for the whole gym. */
     @Transactional(readOnly = true)
     public ClientCounts clientCounts(boolean byMainBranch) {
         UUID tenantId = TenantContext.require();

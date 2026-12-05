@@ -22,10 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * The gym's employees: the people who actually use Virtue.
  *
- * <p>Only employees authenticate (001 FR-220), so this is the record the whole
+ * <p>Only employees authenticate, so this is the record the whole
  * platform's access model rests on. Deactivating one is therefore not a tidying
  * operation — it is how someone loses access, by way of the event Auth consumes
- * to destroy their credential and revoke their sessions (spec FR-025).
+ * to destroy their credential and revoke their sessions.
  *
  * <p>There is deliberately no operation here that assigns a role or a
  * permission. Authorization belongs to Auth, and a job title grants nothing.
@@ -49,7 +49,7 @@ public class StaffService {
     /**
      * Registers a person as an employee, or gives an existing person the
      * employee profile they do not have yet — the trainer who already trains
-     * here is one person with two roles (spec FR-006).
+     * here is one person with two roles.
      */
     @Transactional
     public Employment register(NewEmployee details, UUID validatedBranchId) {
@@ -103,13 +103,13 @@ public class StaffService {
 
         profile.update(positionId, hireDate);
         // A change of job title changes nothing about what they may do: the
-        // permissions are roles, and roles are Auth's (Constitution IX).
+        // permissions are roles, and roles are Auth's.
         events.staffUpdated(profile.getId(), changed);
     }
 
     /**
      * The employee leaves. Their record stays; their access does not — Auth
-     * consumes the published fact and destroys the credential (spec FR-025).
+     * consumes the published fact and destroys the credential.
      * This succeeds whether or not Auth is reachable.
      */
     @Transactional

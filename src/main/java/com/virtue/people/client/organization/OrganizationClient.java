@@ -15,23 +15,22 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 /**
- * Contract C5 — the branch a person is being assigned to.
+ * Confirms the branch a person is being assigned to.
  *
  * <p>The only service this one calls. It gates a write, so it fails closed: if
  * Organization cannot be reached the assignment is refused rather than recorded
- * unvalidated (spec FR-032). Every operation that does not need a branch keeps
- * working, which is what lets this service start and serve with nothing else
- * running (FR-102).
+ * unvalidated. Every operation that does not need a branch keeps working, which
+ * is what lets this service start and serve with nothing else running.
  *
- * <p>It forwards the staff member's session: C5 accepts no other credential
- * (001 C21), so this service never needs one of its own.
+ * <p>It forwards the staff member's session: Organization's branch read accepts
+ * no other credential, so this service never needs one of its own.
  *
  * <h2>One attempt, no retry</h2>
  * A staff member is waiting, and a second attempt against an unreachable service
  * costs another two seconds to reach the same answer. The retry belongs to the
  * person, who can see the failure, not to a thread holding a request open.
  *
- * <p>Calls are made outside any open transaction (FR-105, 001 FR-242), so a slow
+ * <p>Calls are made outside any open transaction, so a slow
  * answer never holds a database lock.
  */
 @Component
@@ -63,8 +62,8 @@ public class OrganizationClient {
         try {
             return restClient.get()
                     .uri("/internal/v1/branches/{branchId}", branchId)
-                    // C5 takes the signed-in staff member's session, and the
-                    // tenant from it (001 C21). Without one the call goes out
+                    // Organization takes the signed-in staff member's session,
+                    // and the tenant from it. Without one the call goes out
                     // bare, Organization refuses it, and this refuses too.
                     .headers(headers -> staffSession().ifPresent(headers::setBearerAuth))
                     .exchange((request, response) -> {

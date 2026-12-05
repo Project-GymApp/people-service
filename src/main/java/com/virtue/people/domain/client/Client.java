@@ -14,7 +14,7 @@ import java.util.UUID;
 /**
  * The gym-member role a person plays in this gym.
  *
- * <p>A client may exist with no enrollment and no membership (spec FR-011): the
+ * <p>A client may exist with no enrollment and no membership: the
  * Virtue document lists registering a client as its own operation, and nothing
  * here references either — they belong to Membership and Billing.
  *
@@ -92,7 +92,7 @@ public class Client {
         touch();
     }
 
-    /** Validated against Organization before it reaches here (spec FR-031). */
+    /** Validated against Organization before it reaches here. */
     public void assignMainBranch(UUID branchId) {
         this.mainBranchId = branchId;
         touch();
@@ -100,8 +100,7 @@ public class Client {
 
     /**
      * The client leaves the gym. Nothing is deleted, and nothing owned by another
-     * service is touched: this service publishes the fact and does nothing else
-     * (spec FR-014).
+     * service is touched: this service publishes the fact and does nothing else.
      */
     public void deactivate() {
         this.status = ActivationStatus.INACTIVE;

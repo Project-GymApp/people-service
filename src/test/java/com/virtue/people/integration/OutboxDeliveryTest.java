@@ -22,7 +22,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * An event cannot be lost once the change that caused it has committed, and
- * publishing can never fail the business operation (spec FR-081, SC-015).
+ * publishing can never fail the business operation.
  *
  * <h2>What this proves without a broker</h2>
  * The whole suite runs with no RabbitMQ, which is the harder half of the
@@ -35,7 +35,7 @@ import tools.jackson.databind.ObjectMapper;
  * duplicate effect — needs a running broker. RabbitMQ will not start on this
  * machine (its container cannot read {@code .erlang.cookie} under Docker
  * Desktop's volume permissions), and Testcontainers cannot reach that Docker
- * either. Those two assertions are the outstanding gap in SC-015, and they need
+ * either. Those two assertions are an outstanding gap, and they need
  * an environment with a broker rather than more test code.
  */
 class OutboxDeliveryTest extends IntegrationTestBase {

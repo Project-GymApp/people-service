@@ -11,7 +11,7 @@ import org.springframework.dao.DataIntegrityViolationException;
  * the useful answer. Across gyms it must be impossible to learn anything at all,
  * and the indexes make that structural: every one of them is led by
  * {@code tenant_id}, so a person in another gym cannot collide with this one and
- * there is no cross-tenant case for this class to leak (research R-003).
+ * there is no cross-tenant case for this class to leak.
  *
  * <p>The message therefore never names the existing record. Handing one staff
  * member another person's identifiers is its own small disclosure, and it is not

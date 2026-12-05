@@ -18,15 +18,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * Organization confirms an employee during provisioning, where no staff session
  * for that tenant can exist at all. Neither can forward a token, so the tenant
  * travels explicitly: in the body for {@code resolve-login}, and in
- * {@code X-Virtue-Tenant-Id} for every other internal call (research R-006).
+ * {@code X-Virtue-Tenant-Id} for every other internal call.
  *
  * <p>The header is <strong>required</strong>. Answering by identifier alone
  * would mean answering across tenants, and a default would be that same unscoped
  * read with extra steps. A caller that omits it is refused.
- *
- * <p>This fixes a defect in the inherited contract set: 001 shows these calls
- * with no tenant at all, while its own text says they return "not found or not
- * in this tenant".
  */
 @Component
 public class InternalTenantFilter extends OncePerRequestFilter {

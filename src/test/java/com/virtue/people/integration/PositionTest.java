@@ -22,7 +22,7 @@ import tools.jackson.databind.ObjectMapper;
  *
  * <p>Withdrawing one is a decision about future hiring. The employees who hold
  * it keep it, because rewriting their records to tidy a list would falsify their
- * history (spec FR-023).
+ * history.
  */
 class PositionTest extends IntegrationTestBase {
 

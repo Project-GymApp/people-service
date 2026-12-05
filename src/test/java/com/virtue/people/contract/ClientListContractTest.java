@@ -22,9 +22,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Contract C22 (009) - the gym's clients for Reporting, listed and counted.
- * Exactly the contract's fields: no document, contact, birth date or custom
- * field ever leaves through it (009 Clarification Q2).
+ * The gym's clients for Reporting, listed and counted. Only what a report
+ * shows: no document, contact, birth date or custom field ever leaves through it.
  */
 class ClientListContractTest extends IntegrationTestBase {
 

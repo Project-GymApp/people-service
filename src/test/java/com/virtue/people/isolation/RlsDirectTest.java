@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
  * datasource entirely. If isolation depended on application code, these tests
  * would return data. They must return nothing.
  *
- * <p>Spec SC-002. This matters more here than it did in 002: these six tables
+ * <p>This matters more here than it does in Organization: these six tables
  * hold the platform's personal data.
  */
 class RlsDirectTest extends IntegrationTestBase {

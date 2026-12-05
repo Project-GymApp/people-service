@@ -27,7 +27,7 @@ import tools.jackson.databind.ObjectMapper;
  *
  * <p>Deactivating one is not tidying. It is how someone loses access, and it has
  * to work whether or not the service that holds their credential is reachable
- * (spec FR-025) — otherwise a gym could not fire anyone during an Auth outage.
+ * — otherwise a gym could not fire anyone during an Auth outage.
  */
 class StaffLifecycleTest extends IntegrationTestBase {
 

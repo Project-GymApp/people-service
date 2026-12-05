@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>It exists so no controller reaches into storage itself. A controller that
  * queries repositories ends up holding the rule about what a caller may see,
- * which is the rule leaving the service that owns it (Constitution VI).
+ * which is the rule leaving the service that owns it.
  */
 @Service
 public class StaffDirectory {
@@ -24,7 +24,7 @@ public class StaffDirectory {
     }
 
     /**
-     * Contract C4. An employee of another gym is reported exactly as one that
+     * An employee of another gym is reported exactly as one that
      * does not exist: a 403 would itself confirm the identifier is real.
      */
     @Transactional(readOnly = true)

@@ -31,8 +31,8 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>No endpoint here assigns, removes or reads a role or a permission — that is
  * the Auth Service's, and {@code NoAuthorizationSurfaceTest} fails the build if
- * one appears (spec FR-027). Nor is there any way to remove an employee profile
- * from a person: deactivation is the only exit (FR-026).
+ * one appears. Nor is there any way to remove an employee profile from a
+ * person: deactivation is the only exit.
  */
 @RestController
 @RequestMapping("/api/v1/staff")
@@ -50,7 +50,7 @@ public class StaffController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('staff.create')")
     public Employment register(@Valid @RequestBody RegisterEmployeeRequest request) {
-        // Validated before the transaction opens (spec FR-105).
+        // Validated before the transaction opens: no lock is held across the call.
         UUID branchId = mainBranch.validate(request.mainBranchId());
 
         return staff.register(new NewEmployee(request.documentType(), request.documentNumber(),
@@ -82,7 +82,7 @@ public class StaffController {
         return staff.find(staffId);
     }
 
-    /** Publishes the fact Auth consumes to destroy the credential (FR-025). */
+    /** Publishes the fact Auth consumes to destroy the credential. */
     @PostMapping("/{staffId}/deactivate")
     @PreAuthorize("hasAuthority('staff.update')")
     public EmployeeDetail deactivate(@PathVariable UUID staffId) {

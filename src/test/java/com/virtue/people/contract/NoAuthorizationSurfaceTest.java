@@ -14,8 +14,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 /**
  * This service owns who a person is and what they do for the gym. It owns
  * nothing about what they may do <em>in Virtue</em>: roles and permissions are
- * the Auth Service's, and a job title grants nothing (spec FR-027,
- * Constitution IX).
+ * the Auth Service's, and a job title grants nothing.
  *
  * <p>The rule is enforced against the actual routing table rather than against
  * the source, so a role endpoint added anywhere — a controller, a

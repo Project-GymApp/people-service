@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>Clients and employees are roles someone plays; this is the record of who
  * they are, and the only place the two meet. Deactivating here is the whole
- * person leaving the gym — it takes both profiles with it (clarification C2) —
+ * person leaving the gym — it takes both profiles with it —
  * whereas deactivating a profile ends one role and leaves the other alone.
  */
 @RestController
@@ -39,7 +39,7 @@ public class PersonController {
 
     /**
      * The person leaves the gym entirely: both profiles follow, and the employee
-     * one taking their access with it (spec FR-009, FR-009c).
+     * one taking their access with it.
      */
     @PostMapping("/{userId}/deactivate")
     @PreAuthorize("hasAuthority('users.update')")
@@ -50,8 +50,7 @@ public class PersonController {
 
     /**
      * The person only. Neither profile comes back on its own, so nobody silently
-     * regains employment — and with it access — by being reinstated as a member
-     * (spec FR-009b).
+     * regains employment — and with it access — by being reinstated as a member.
      */
     @PostMapping("/{userId}/activate")
     @PreAuthorize("hasAuthority('users.update')")

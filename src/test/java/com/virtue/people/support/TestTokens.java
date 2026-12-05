@@ -19,11 +19,9 @@ import java.util.UUID;
 /**
  * Mints signed access tokens for tests.
  *
- * <p>Auth issues the real ones and does not exist until feature 004. That is not
- * a gap: this service only ever <em>verifies</em> tokens, and verification needs
- * a public key and the claim contract, neither of which requires Auth to be
- * running. When Auth ships, its JWKS replaces this key and no production code
- * changes.
+ * <p>Auth issues the real ones. Tests need no running Auth: this service only
+ * ever <em>verifies</em> tokens, and verification needs a public key and the
+ * claim names, neither of which requires Auth to be running.
  *
  * <p>Building a stand-in issuer inside the service was deliberately avoided — it
  * would be a second, divergent implementation of the one thing that has to be
@@ -50,7 +48,7 @@ public final class TestTokens {
         return sign(tenantId, UUID.randomUUID(), List.of());
     }
 
-    /** Every scope this service's internal contracts require (001 C21). */
+    /** Every scope this service's internal endpoints require. */
     public static final String[] ALL_SCOPES = {"people:resolve-login", "people:staff-active",
             "people:person-summary", "people:person-summaries", "people:clients-list"};
 
@@ -60,7 +58,7 @@ public final class TestTokens {
     }
 
     /**
-     * A service token as Auth issues it (001 C21): typ {@code svc+jwt}, no tenant.
+     * A service token as Auth issues it: typ {@code svc+jwt}, no tenant.
      *
      * @param secondsToLive negative for one that has already expired
      */
@@ -97,8 +95,8 @@ public final class TestTokens {
                     .claim("perms", permissions)
                     .jwtID(UUID.randomUUID().toString())
                     .issueTime(Date.from(now))
-                    // Ten minutes, matching the lifetime 001 fixes as the single
-                    // bound for permission staleness, suspension and deactivation.
+                    // Ten minutes, the platform's single bound for permission
+                    // staleness, suspension and deactivation.
                     .expirationTime(Date.from(now.plusSeconds(600)))
                     .build();
             SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), claims);

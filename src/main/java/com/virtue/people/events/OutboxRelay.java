@@ -16,8 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
  * Drains the outbox to RabbitMQ, at-least-once: a crash between publishing and
  * marking causes redelivery, which is why consumers deduplicate on the event id.
  * Marking first would lose events instead.
- *
- * <p>No consumer exists yet — Auth is 004, Audit is 005.
  */
 @Component
 @ConditionalOnProperty(name = "virtue.outbox.relay.enabled", havingValue = "true", matchIfMissing = true)

@@ -15,8 +15,7 @@ import java.util.UUID;
  *
  * <p>It names an organizational function and grants nothing. Changing an
  * employee's job title changes nothing about what they may do in Virtue, because
- * authorization is roles and permissions and those belong to the Auth Service
- * (spec FR-021, Constitution IX).
+ * authorization is roles and permissions and those belong to the Auth Service.
  */
 @Entity
 @Table(name = "positions")

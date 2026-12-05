@@ -15,8 +15,7 @@ public final class ErrorTypes {
      * Someone with this email or document is already registered <em>in this
      * gym</em>. It says nothing else: naming the existing record would hand one
      * staff member another person's identifiers, and any variation by whether
-     * the collision was local would disclose a person in another gym (FR-008,
-     * FR-063).
+     * the collision was local would disclose a person in another gym.
      */
     public static final URI ALREADY_REGISTERED = URI.create(BASE + "already-registered");
 

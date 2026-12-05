@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Clarification C1's menu: see who is still on a closed branch, select them, and
+ * After a branch closes: see who is still on it, select them, and
  * move them somewhere the gym still operates.
  *
  * <p>Nothing here happens automatically. Closing a branch leaves every
@@ -62,7 +62,7 @@ public class BranchAssignmentController {
      * be exactly the chatty coupling a service boundary is meant to prevent.
      *
      * <p>Requires the same permission as assigning a branch to one person —
-     * moving many is not a distinct authority (spec FR-039g). A selection
+     * moving many is not a distinct authority. A selection
      * spanning both kinds needs both.
      */
     @PostMapping("/main-branch/move")

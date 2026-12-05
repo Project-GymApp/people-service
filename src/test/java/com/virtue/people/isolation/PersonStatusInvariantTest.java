@@ -12,10 +12,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * Clarification C2, attempted the way a defect would attempt it.
+ * A person and their profiles leave together, attempted the way a defect would
+ * break it.
  *
- * <p>The rule — no profile may be active under an inactive person (spec FR-009)
- * — is a security property. Contract C1 reports only the employee profile's
+ * <p>The rule — no profile may be active under an inactive person — is a
+ * security property. Login resolution reports only the employee profile's
  * status, and Auth trusts it to decide who may sign in, so an employee profile
  * left active under a deactivated person is a sign-in bypass that every
  * functional test in this service would pass.
@@ -67,7 +68,7 @@ class PersonStatusInvariantTest extends IntegrationTestBase {
             // The person first, which an immediate trigger would refuse even
             // though the transaction ends perfectly consistent. Deferring the
             // check to commit is what lets the domain write in whichever order
-            // reads best (research R-004).
+            // reads best.
             assertThatCode(() -> {
                 setPersonStatus(owner, person, "INACTIVE");
                 setClientStatus(owner, client, "INACTIVE");

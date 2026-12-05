@@ -1,18 +1,14 @@
 package com.virtue.people.security;
 
 /**
- * The permission codes this service enforces, one per operation class
- * (contracts/README.md, "Who may perform each operation").
+ * The permission codes this service enforces, one per operation class.
  *
- * <p>The catalog is platform-defined and owned by Auth (001 FR-227). The Virtue
- * document (section 07, p55) enumerates only {@code users.*} and
- * {@code clients.*}; the rest follow the same {@code module.action} pattern and
- * are confirmed against Auth's catalog in 004. A rename there is a configuration
- * change, not a code change.
+ * <p>The catalog is platform-defined and owned by Auth, every code in its
+ * {@code module.action} pattern. A rename there is a configuration change, not a
+ * code change.
  *
  * <p>{@code users.delete} and {@code clients.delete} may exist in that catalog.
- * Neither appears here, because no operation in this service deletes anything
- * (FR-007, FR-071).
+ * Neither appears here, because no operation in this service deletes anything.
  */
 public final class Permissions {
 

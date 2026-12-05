@@ -26,8 +26,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Personal data must not reach a log, a metric or a trace; tenant identity must
- * (Constitution X, spec FR-072, SC-016).
+ * Personal data must not reach a log, a metric or a trace; tenant identity must.
  *
  * <p>This is the service where it actually bites. Everywhere else in Virtue
  * holds identifiers; here the rows are people's names, documents, addresses and
@@ -116,7 +115,7 @@ class LogPrivacyTest extends IntegrationTestBase {
         }
 
         // Telemetry must answer "which gym did this happen in" without answering
-        // "who was it about" (Constitution X).
+        // "who was it about".
         boolean tenantInContext = captured.list.stream()
                 .anyMatch(event -> tenant.toString().equals(event.getMDCPropertyMap().get("tenantId")));
 

@@ -12,17 +12,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Clarification C2, as a rule rather than as a database constraint.
+ * A person and their profiles leave together, as a rule rather than as a
+ * database constraint.
  *
  * <p>Deactivating a person deactivates both profiles, and no profile may be
- * active under an inactive person (spec FR-009). The database holds the same
+ * active under an inactive person. The database holds the same
  * invariant in a deferred constraint trigger, but that is the backstop for the
  * path nobody remembered — the rule itself lives here, where it can explain
  * itself and publish what it did.
  *
  * <h2>Why reactivation cascades to nothing</h2>
  * A person who returns as a member must not silently regain employment, and with
- * it access to Virtue (spec FR-009b). Each profile is reactivated deliberately,
+ * it access to Virtue. Each profile is reactivated deliberately,
  * by someone who meant to.
  */
 @Service
@@ -68,7 +69,7 @@ public class PersonStatusService {
         person.deactivate();
     }
 
-    /** The person only. Their profiles stay as they were (spec FR-009b). */
+    /** The person only. Their profiles stay as they were. */
     @Transactional
     public void activate(UUID userId) {
         Person person = require(userId, TenantContext.require());

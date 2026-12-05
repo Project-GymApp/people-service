@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * The service runs with nothing else running (spec FR-102, 001 FR-263, SC-013).
+ * The service runs with nothing else running.
  *
  * <p>A service that needs its neighbours alive to start has a boot ordering, and
  * a platform with a boot ordering has no independent deployability — which is

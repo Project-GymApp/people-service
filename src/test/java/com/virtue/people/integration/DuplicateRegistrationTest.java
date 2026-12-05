@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * <p>Within a gym this is useful information for the receptionist doing it.
  * Across gyms it must be undetectable — and it is, structurally: every unique
  * index is led by {@code tenant_id}, so there is no cross-gym collision for a
- * message to leak (research R-003).
+ * message to leak.
  *
  * <p>What the refusal must not do is name the existing record. Handing one staff
  * member another person's identifiers is its own small disclosure, and the
@@ -100,7 +100,7 @@ class DuplicateRegistrationTest extends IntegrationTestBase {
         assertThat(register(GYM_A, email, newDocument()).getResponse().getStatus()).isEqualTo(201);
 
         MvcResult upper = register(GYM_A, email.toUpperCase(), newDocument());
-        // Email is what sign-in resolves (001 contract C1): two people differing
+        // Email is what sign-in resolves: two people differing
         // only in case would be an account-confusion defect.
         assertThat(upper.getResponse().getStatus()).isEqualTo(409);
     }

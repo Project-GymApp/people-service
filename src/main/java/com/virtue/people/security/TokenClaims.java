@@ -1,6 +1,6 @@
 package com.virtue.people.security;
 
-/** Claim names in the access token Auth issues (001 contracts/tokens.md). */
+/** Claim names in the access token Auth issues. */
 public final class TokenClaims {
 
     public static final String TENANT = "tenant";

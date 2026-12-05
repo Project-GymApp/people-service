@@ -5,8 +5,7 @@ package com.virtue.people.domain.person;
  *
  * <p>One vocabulary across people, profiles, job titles and fields, so a status
  * never means something different depending on which table it sits on. There is
- * no DELETED member and no delete path: nothing here is ever destroyed
- * (Constitution VII, spec FR-007).
+ * no DELETED member and no delete path: nothing here is ever destroyed.
  */
 public enum ActivationStatus {
     ACTIVE,

@@ -22,8 +22,8 @@ public class OutboxWriter {
     }
 
     public void append(DomainEvent event) {
-        // Absent values are JSON null, as 001's envelope says - never "" (spec
-        // FR-117). Map.of cannot hold a null, hence the explicit map.
+        // Absent values are JSON null, never "": the envelope every consumer reads.
+        // Map.of cannot hold a null, hence the explicit map.
         Map<String, Object> envelope = new LinkedHashMap<>();
         envelope.put("eventId", event.eventId().toString());
         envelope.put("eventType", event.eventType());

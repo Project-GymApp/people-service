@@ -17,15 +17,13 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /**
- * Constitution IX: every specification states who may perform each operation,
- * and <strong>permission checks are covered by tests</strong>.
+ * Every operation's permission check, covered by a test.
  *
  * <p>Each operation is attempted twice: once with a token carrying no
  * permissions, and once carrying the wrong one. Both must be refused, and by
  * this service itself — the request reaches its own handler directly, with no
  * edge or gateway in front of it, because a service that relies on someone else
- * having checked is a service with no authorization at all (spec FR-070, 001
- * FR-224).
+ * having checked is a service with no authorization at all.
  *
  * <p>403 rather than 404 here is correct: the caller is refused for what they
  * may do, not told anything about what exists. The 404 rule applies to records
@@ -130,8 +128,7 @@ class PermissionEnforcementTest extends IntegrationTestBase {
                                 .content(body))
                 .andReturn();
 
-        // Moving employees is an employee operation, whichever endpoint does it
-        // (spec FR-039g).
+        // Moving employees is an employee operation, whichever endpoint does it.
         assertThat(clientsOnly.getResponse().getStatus()).isEqualTo(403);
     }
 

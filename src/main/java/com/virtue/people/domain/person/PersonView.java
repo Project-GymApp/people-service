@@ -10,7 +10,7 @@ import java.util.UUID;
  * question "is this the same María?" is answered. It carries the gym's own field
  * answers too — this is the tenant-facing surface, and the staff member looking
  * at it is the person who recorded them. They never travel further: no contract
- * response and no event payload carries one (spec FR-046).
+ * response and no event payload carries one.
  */
 public record PersonView(
         UUID userId,

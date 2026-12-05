@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Contracts C1, C2 and C3, exercised as their consumers will call them.
+ * Login resolution and the person summaries, exercised as their consumers will call them.
  *
  * <p>These are what make Auth, Membership and Billing, and Reporting buildable.
  * Each is read-only, private-network only, and names its tenant explicitly
@@ -96,7 +96,7 @@ class InternalContractTest extends IntegrationTestBase {
                 emailOf(UUID.fromString((String) client.get("userId"))));
 
         assertThat(identity.get("found")).isEqualTo(true);
-        // Credentials exist only for employees (001 FR-221a): a null staffId is
+        // Credentials exist only for employees: a null staffId is
         // how Auth learns this person has no way in.
         assertThat(identity.get("staffId")).isNull();
     }

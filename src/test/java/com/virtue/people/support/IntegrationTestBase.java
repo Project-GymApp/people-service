@@ -96,7 +96,7 @@ public abstract class IntegrationTestBase {
         registry.add("spring.datasource.username", () -> APP_ROLE);
         registry.add("spring.datasource.password", () -> APP_PASSWORD);
 
-        // Verify tokens against the test key pair; Auth (004) supplies the real one.
+        // Verify tokens against the test key pair; Auth supplies the real one.
         registry.add("virtue.security.jwt.public-key", TestTokens::publicKeyBase64);
         // Tests sign their own tokens; the JWKS default would point at a running Auth.
         registry.add("virtue.security.jwt.jwks-uri", () -> "");

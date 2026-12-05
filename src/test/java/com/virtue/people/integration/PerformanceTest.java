@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * SC-005: a receptionist finds an existing member among ten thousand in under
+ * A receptionist finds an existing member among ten thousand in under
  * three seconds.
  *
  * <p>The gym is seeded directly in the database rather than through ten thousand
