@@ -1,6 +1,7 @@
 package com.virtue.people.domain.client;
 
 import com.virtue.people.api.error.ApiException;
+import com.virtue.people.domain.field.PersonFieldService;
 import com.virtue.people.domain.person.Person;
 import com.virtue.people.domain.person.PersonEvents;
 import com.virtue.people.domain.person.PersonRepository;
@@ -9,6 +10,7 @@ import com.virtue.people.security.TenantContext;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -29,11 +31,14 @@ public class ClientService {
     private final PersonRepository people;
     private final ClientRepository clients;
     private final PersonEvents events;
+    private final PersonFieldService fields;
 
-    public ClientService(PersonRepository people, ClientRepository clients, PersonEvents events) {
+    public ClientService(PersonRepository people, ClientRepository clients, PersonEvents events,
+            PersonFieldService fields) {
         this.people = people;
         this.clients = clients;
         this.events = events;
+        this.fields = fields;
     }
 
     /**
@@ -44,9 +49,15 @@ public class ClientService {
      * <p>The main branch must already have been validated by the caller: this
      * runs in a transaction, and a cross-service call inside one would hold a
      * database lock open across the network.
+     *
+     * <p>The gym's own fields are answered in the same transaction, so a
+     * registration refused for a missing required answer leaves no person, no
+     * profile and no event behind. Required fields are enforced here and not on
+     * later edits: people registered before a field became required stay valid.
      */
     @Transactional
-    public Registration register(NewClient details, UUID validatedBranchId) {
+    public Registration register(NewClient details, UUID validatedBranchId,
+            Map<String, String> customFields) {
         UUID tenantId = TenantContext.require();
 
         Person person = findExisting(tenantId, details)
@@ -71,13 +82,16 @@ public class ClientService {
             throw PersonUniqueness.translate(e);
         }
 
+        fields.record(person.getId(), customFields, true);
+
         events.clientRegistered(client.getId(), person.getId(), person.displayName(),
                 validatedBranchId);
         return new Registration(client.getId(), person.getId(), client.getRegistrationDate());
     }
 
+    /** Field answers are recorded in the same transaction, so a refused answer changes nothing. */
     @Transactional
-    public void update(UUID clientId, ClientChanges changes) {
+    public void update(UUID clientId, ClientChanges changes, Map<String, String> customFields) {
         Client client = require(clientId);
         Person person = requirePerson(client.getUserId());
 
@@ -99,6 +113,8 @@ public class ClientService {
                     changes.notes());
             changed.add("profile");
         }
+
+        fields.record(person.getId(), customFields, false);
 
         if (!changed.isEmpty()) {
             events.clientUpdated(client.getId(), changed);

@@ -1,7 +1,7 @@
 package com.virtue.people.architecture;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
@@ -43,9 +43,9 @@ class TransactionBoundaryTest {
     @Test
     @DisplayName("no transactional method calls another service")
     void transactionalMethodsMakeNoCrossServiceCalls() {
-        noMethods().that()
+        methods().that()
                 .areAnnotatedWith(org.springframework.transaction.annotation.Transactional.class)
-                .should(callAnOutboundClient())
+                .should(notCallAnOutboundClient())
                 .because("a transaction must not hold locks while waiting on the network "
                         + "(spec FR-105); validate first, then write")
                 .allowEmptyShould(true)
@@ -55,16 +55,18 @@ class TransactionBoundaryTest {
     @Test
     @DisplayName("no transactional class calls another service from any of its methods")
     void transactionalClassesMakeNoCrossServiceCalls() {
-        noMethods().that().areDeclaredInClassesThat()
+        methods().that().areDeclaredInClassesThat()
                 .areAnnotatedWith(org.springframework.transaction.annotation.Transactional.class)
-                .should(callAnOutboundClient())
+                .should(notCallAnOutboundClient())
                 .because("class-level @Transactional makes every method a transaction")
                 .allowEmptyShould(true)
                 .check(classes);
     }
 
-    private static ArchCondition<JavaMethod> callAnOutboundClient() {
-        return new ArchCondition<>("call an outbound service client") {
+    // Reports each call as a violation, so it is used with methods(), not noMethods():
+    // under noMethods() ArchUnit inverts the events and the rule could never fail.
+    private static ArchCondition<JavaMethod> notCallAnOutboundClient() {
+        return new ArchCondition<>("not call an outbound service client") {
             @Override
             public void check(JavaMethod method, ConditionEvents events) {
                 method.getCallsFromSelf().stream()

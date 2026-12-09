@@ -97,6 +97,41 @@ class PersonFieldTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("a registration refused for a missing required field leaves nothing behind")
+    void refusedRegistrationIsNotRecorded() throws Exception {
+        String name = "allergies_" + suffix();
+        defineRequiredField(name);
+        String email = "refused-" + suffix() + "@example.com";
+
+        assertThat(registerWith(email, Map.of()).getResponse().getStatus()).isEqualTo(422);
+
+        // Had the person or the client profile survived the refusal, the
+        // corrected attempt would be answered "already registered".
+        assertThat(registerWith(email, Map.of(name, "none")).getResponse().getStatus())
+                .isEqualTo(201);
+    }
+
+    @Test
+    @DisplayName("an edit refused for a bad answer changes nothing")
+    void refusedEditIsNotRecorded() throws Exception {
+        String name = "locker_" + suffix();
+        defineField(name, "NUMBER", null);
+        UUID userId = userIdOf(registerWith(Map.of()));
+
+        MvcResult refused = mockMvc.perform(patch("/api/v1/clients/{id}", clientIdOf(userId))
+                        .header("Authorization", bearer("clients.update"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"phone\":\"+57 300 444 4444\",\"customFields\":{\"" + name
+                                + "\":\"not-a-number\"}}"))
+                .andReturn();
+        assertThat(refused.getResponse().getStatus()).isEqualTo(422);
+
+        MvcResult read = mockMvc.perform(get("/api/v1/people/{id}", userId)
+                .header("Authorization", bearer("users.read"))).andReturn();
+        assertThat(read.getResponse().getContentAsString()).doesNotContain("300 444 4444");
+    }
+
+    @Test
     @DisplayName("people registered before a field became required stay valid")
     void requirementIsNotRetroactive() throws Exception {
         UUID userId = userIdOf(registerWith(Map.of()));
@@ -207,6 +242,10 @@ class PersonFieldTest extends IntegrationTestBase {
     }
 
     private MvcResult registerWith(Map<String, String> customFields) throws Exception {
+        return registerWith("field-" + UUID.randomUUID() + "@example.com", customFields);
+    }
+
+    private MvcResult registerWith(String email, Map<String, String> customFields) throws Exception {
         String fields = customFields.entrySet().stream()
                 .map(entry -> "\"" + entry.getKey() + "\":\"" + entry.getValue() + "\"")
                 .collect(java.util.stream.Collectors.joining(","));
@@ -215,9 +254,9 @@ class PersonFieldTest extends IntegrationTestBase {
                         .header("Authorization", bearer("clients.create"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"firstName":"Ana","lastName":"Ruiz","email":"field-%s@example.com",
+                                {"firstName":"Ana","lastName":"Ruiz","email":"%s",
                                  "customFields":{%s}}
-                                """.formatted(UUID.randomUUID(), fields)))
+                                """.formatted(email, fields)))
                 .andReturn();
     }
 

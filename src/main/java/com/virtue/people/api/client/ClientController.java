@@ -10,7 +10,6 @@ import com.virtue.people.domain.client.ClientService;
 import com.virtue.people.domain.client.ClientService.ClientChanges;
 import com.virtue.people.domain.client.ClientService.NewClient;
 import com.virtue.people.domain.client.ClientService.Registration;
-import com.virtue.people.domain.field.PersonFieldService;
 import com.virtue.people.domain.person.ActivationStatus;
 import com.virtue.people.domain.person.MainBranchService;
 import jakarta.validation.Valid;
@@ -47,14 +46,12 @@ public class ClientController {
     private final ClientService clients;
     private final ClientSearchService search;
     private final MainBranchService mainBranch;
-    private final PersonFieldService fields;
 
     public ClientController(ClientService clients, ClientSearchService search,
-            MainBranchService mainBranch, PersonFieldService fields) {
+            MainBranchService mainBranch) {
         this.clients = clients;
         this.search = search;
         this.mainBranch = mainBranch;
-        this.fields = fields;
     }
 
     @PostMapping
@@ -69,12 +66,7 @@ public class ClientController {
                 request.firstName(), request.lastName(), request.birthDate(), request.gender(),
                 request.email(), request.phone(), request.address(), request.city(),
                 request.emergencyContactName(), request.emergencyContactPhone(), request.notes()),
-                branchId);
-
-        // Required fields are enforced at registration, which is the operation
-        // that presents them — people registered before a field became required
-        // stay valid.
-        fields.record(registration.userId(), request.customFields(), true);
+                branchId, request.customFields());
         return registration;
     }
 
@@ -109,8 +101,8 @@ public class ClientController {
         clients.update(clientId, new ClientChanges(request.documentType(), request.documentNumber(),
                 request.firstName(), request.lastName(), request.birthDate(), request.gender(),
                 request.email(), request.phone(), request.address(), request.city(),
-                request.emergencyContactName(), request.emergencyContactPhone(), request.notes()));
-        fields.record(clients.find(clientId).userId(), request.customFields(), false);
+                request.emergencyContactName(), request.emergencyContactPhone(), request.notes()),
+                request.customFields());
         return clients.find(clientId);
     }
 
