@@ -88,8 +88,12 @@ public class ClientController {
             @RequestParam(required = false) UUID branchId,
             @RequestParam(required = false) Integer limit,
             @RequestParam(required = false) String cursor) {
-        return search.search(new Filters(q, document, email, status, branchId),
-                PageRequest.of(limit, cursor));
+        PageRequest page = PageRequest.of(limit, cursor);
+        ClientSearchService.Found found = search.search(new Filters(q, document, email, status, branchId),
+                page.after().orElse(null), page.limit());
+        return found.nextAfter() == null
+                ? Page.last(found.items())
+                : Page.of(found.items(), PageRequest.encode(found.nextAfter()));
     }
 
     @GetMapping("/{clientId}")

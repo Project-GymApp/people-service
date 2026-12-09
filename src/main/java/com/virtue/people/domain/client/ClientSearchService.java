@@ -1,7 +1,5 @@
 package com.virtue.people.domain.client;
 
-import com.virtue.people.api.paging.Page;
-import com.virtue.people.api.paging.PageRequest;
 import com.virtue.people.domain.person.ActivationStatus;
 import com.virtue.people.domain.person.Person;
 import com.virtue.people.domain.person.PersonRepository;
@@ -36,17 +34,17 @@ public class ClientSearchService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ClientSummary> search(Filters filters, PageRequest page) {
+    public Found search(Filters filters, UUID after, int limit) {
         UUID tenantId = TenantContext.require();
 
         // One row more than asked for, so the cursor can be set without a second
         // count query that would disagree with this one under concurrent writes.
         List<Client> found = clients.search(tenantId, filters.status(), filters.branchId(),
                 filters.document(), lower(filters.email()), prefix(filters.name()),
-                filters.after(page), Limit.of(page.limit() + 1));
+                after, Limit.of(limit + 1));
 
-        boolean more = found.size() > page.limit();
-        List<Client> visible = more ? found.subList(0, page.limit()) : found;
+        boolean more = found.size() > limit;
+        List<Client> visible = more ? found.subList(0, limit) : found;
 
         Map<UUID, Person> byId = people.findAllById(
                         visible.stream().map(Client::getUserId).toList()).stream()
@@ -56,9 +54,7 @@ public class ClientSearchService {
                 .map(client -> ClientSummary.of(client, byId.get(client.getUserId())))
                 .toList();
 
-        return more
-                ? Page.of(items, PageRequest.encode(visible.getLast().getId()))
-                : Page.last(items);
+        return new Found(items, more ? visible.getLast().getId() : null);
     }
 
     private static String lower(String value) {
@@ -74,10 +70,10 @@ public class ClientSearchService {
     /** Every filter optional; null means "do not narrow by this". */
     public record Filters(String name, String document, String email, ActivationStatus status,
             UUID branchId) {
+    }
 
-        UUID after(PageRequest page) {
-            return page.after().orElse(null);
-        }
+    /** {@code nextAfter} is null on the last page. */
+    public record Found(List<ClientSummary> items, UUID nextAfter) {
     }
 
     /**

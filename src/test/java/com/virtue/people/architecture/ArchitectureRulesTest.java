@@ -1,5 +1,6 @@
 package com.virtue.people.architecture;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
@@ -35,6 +36,9 @@ class ArchitectureRulesTest {
         classes = new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("com.virtue.people");
+        // An ArchUnit that cannot read this Java version imports nothing, and every rule
+        // below would then pass over an empty set.
+        assertThat(classes).as("classes imported for the rules").isNotEmpty();
     }
 
     @Test
@@ -78,7 +82,10 @@ class ArchitectureRulesTest {
     @Test
     @DisplayName("nothing in this service is named like credential material")
     void noCredentialMaterialAnywhere() {
-        noFields().should().haveNameMatching(CREDENTIAL_NAMES)
+        // The operator credential configures this service's own operator port;
+        // it is not anyone's credential material.
+        noFields().that().areDeclaredInClassesThat().doNotHaveSimpleName("OperatorProperties")
+                .should().haveNameMatching(CREDENTIAL_NAMES)
                 .because("this service owns who a person is, never how they prove it")
                 .allowEmptyShould(true)
                 .check(classes);

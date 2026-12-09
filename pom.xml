@@ -17,7 +17,7 @@
 	<properties>
 		<java.version>26</java.version>
 		<testcontainers.version>1.21.3</testcontainers.version>
-		<archunit.version>1.4.1</archunit.version>
+		<archunit.version>1.5.1</archunit.version>
 	</properties>
 
 	<dependencyManagement>
