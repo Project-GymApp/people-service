@@ -23,6 +23,7 @@ public final class ErrorTypes {
     public static final URI FIELD_NAME_TAKEN = URI.create(BASE + "field-name-taken");
     public static final URI PROFILE_ALREADY_EXISTS = URI.create(BASE + "profile-already-exists");
     public static final URI RULE_VIOLATED = URI.create(BASE + "rule-violated");
+    public static final URI PRECONDITION_FAILED = URI.create(BASE + "precondition-failed");
     public static final URI FORBIDDEN = URI.create(BASE + "forbidden");
     public static final URI NO_TENANT_CONTEXT = URI.create(BASE + "no-tenant-context");
     public static final URI DEPENDENCY_UNAVAILABLE = URI.create(BASE + "dependency-unavailable");

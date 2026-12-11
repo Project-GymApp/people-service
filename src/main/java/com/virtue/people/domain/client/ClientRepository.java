@@ -6,12 +6,19 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 public interface ClientRepository extends JpaRepository<Client, UUID> {
 
     Optional<Client> findByIdAndTenantId(UUID id, UUID tenantId);
+
+    /** Holds the row until the transaction ends: a version check and its write as one. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Client c where c.id = :id and c.tenantId = :tenantId")
+    Optional<Client> lockByIdAndTenantId(UUID id, UUID tenantId);
 
     Optional<Client> findByUserIdAndTenantId(UUID userId, UUID tenantId);
 

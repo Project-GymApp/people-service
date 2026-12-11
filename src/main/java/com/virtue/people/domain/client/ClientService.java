@@ -2,6 +2,7 @@ package com.virtue.people.domain.client;
 
 import com.virtue.people.api.error.ApiException;
 import com.virtue.people.domain.field.PersonFieldService;
+import com.virtue.people.domain.person.MainBranchService;
 import com.virtue.people.domain.person.Person;
 import com.virtue.people.domain.person.PersonEvents;
 import com.virtue.people.domain.person.PersonRepository;
@@ -32,13 +33,15 @@ public class ClientService {
     private final ClientRepository clients;
     private final PersonEvents events;
     private final PersonFieldService fields;
+    private final MainBranchService mainBranch;
 
     public ClientService(PersonRepository people, ClientRepository clients, PersonEvents events,
-            PersonFieldService fields) {
+            PersonFieldService fields, MainBranchService mainBranch) {
         this.people = people;
         this.clients = clients;
         this.events = events;
         this.fields = fields;
+        this.mainBranch = mainBranch;
     }
 
     /**
@@ -91,7 +94,9 @@ public class ClientService {
 
     /** Field answers are recorded in the same transaction, so a refused answer changes nothing. */
     @Transactional
-    public void update(UUID clientId, ClientChanges changes, Map<String, String> customFields) {
+    public void update(UUID clientId, ClientChanges changes, Map<String, String> customFields,
+            String ifMatch) {
+        requireVersion(clientId, ifMatch);
         Client client = require(clientId);
         Person person = requirePerson(client.getUserId());
 
@@ -122,7 +127,8 @@ public class ClientService {
     }
 
     @Transactional
-    public void deactivate(UUID clientId) {
+    public void deactivate(UUID clientId, String ifMatch) {
+        requireVersion(clientId, ifMatch);
         Client client = require(clientId);
         if (!client.isActive()) {
             return;
@@ -135,7 +141,8 @@ public class ClientService {
     }
 
     @Transactional
-    public void activate(UUID clientId) {
+    public void activate(UUID clientId, String ifMatch) {
+        requireVersion(clientId, ifMatch);
         Client client = require(clientId);
         Person person = requirePerson(client.getUserId());
         if (!person.isActive()) {
@@ -147,11 +154,35 @@ public class ClientService {
         events.clientUpdated(client.getId(), List.of("status"));
     }
 
+    /** The branch must already have been validated by the caller, outside any transaction. */
+    @Transactional
+    public void assignMainBranch(UUID clientId, UUID validatedBranchId, String ifMatch) {
+        requireVersion(clientId, ifMatch);
+        mainBranch.assignToClient(clientId, validatedBranchId);
+    }
+
     @Transactional(readOnly = true)
     public ClientDetail find(UUID clientId) {
         Client client = require(clientId);
         Person person = requirePerson(client.getUserId());
-        return ClientDetail.of(client, person);
+        return ClientDetail.of(client, person, fields.valuesFor(person.getId()));
+    }
+
+    /**
+     * A write that names the version it read ({@code If-Match}) goes ahead only on
+     * that version: the row is locked first, so no other write lands between the
+     * check and this one. Without {@code If-Match} the write is unconditional, as
+     * before 012.
+     */
+    private void requireVersion(UUID clientId, String ifMatch) {
+        if (ifMatch == null || ifMatch.isBlank()) {
+            return;
+        }
+        clients.lockByIdAndTenantId(clientId, TenantContext.require())
+                .orElseThrow(() -> ApiException.notFound("That client"));
+        if (!find(clientId).etag().equals(ifMatch.strip())) {
+            throw ApiException.preconditionFailed("That client");
+        }
     }
 
     Client require(UUID clientId) {

@@ -112,6 +112,63 @@ class PersonFieldTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("the client's record carries the gym's own fields to clients.read alone (012)")
+    void clientRecordCarriesCustomFields() throws Exception {
+        String name = "goal_" + suffix();
+        defineField(name, "TEXT", null);
+        UUID clientId = clientIdOf(userIdOf(registerWith(Map.of(name, "Tone up"))));
+
+        MvcResult read = mockMvc.perform(get("/api/v1/clients/{id}", clientId)
+                .header("Authorization", bearer("clients.read"))).andReturn();
+
+        assertThat(read.getResponse().getStatus()).isEqualTo(200);
+        Map<String, Object> detail = json.readValue(read.getResponse().getContentAsString(), Map.class);
+        assertThat(detail.get("customFields")).isEqualTo(Map.of(name, "Tone up"));
+    }
+
+    @Test
+    @DisplayName("a write naming an older version is refused and changes nothing; the current one goes through (012)")
+    void staleIfMatchIsRefused() throws Exception {
+        String name = "locker_" + suffix();
+        defineField(name, "TEXT", null);
+        UUID clientId = clientIdOf(userIdOf(registerWith(Map.of())));
+        String read = etagOf(clientId);
+
+        // Someone else answers a field: the version moves even though no column of the client did.
+        assertThat(patchClient(clientId, null, "{\"customFields\":{\"" + name + "\":\"12\"}}")
+                .getResponse().getStatus()).isEqualTo(200);
+
+        MvcResult stale = patchClient(clientId, read, "{\"phone\":\"+57 300 555 5555\"}");
+        assertThat(stale.getResponse().getStatus()).isEqualTo(412);
+        assertThat(stale.getResponse().getContentAsString()).contains("precondition-failed");
+
+        String current = etagOf(clientId);
+        assertThat(current).isNotEqualTo(read);
+        MvcResult fresh = patchClient(clientId, current, "{\"phone\":\"+57 300 555 5555\"}");
+        assertThat(fresh.getResponse().getStatus()).isEqualTo(200);
+        assertThat(fresh.getResponse().getHeader("ETag")).isEqualTo(etagOf(clientId)).isNotEqualTo(current);
+
+        MvcResult deactivate = mockMvc.perform(post("/api/v1/clients/{id}/deactivate", clientId)
+                .header("Authorization", bearer("clients.update")).header("If-Match", current)).andReturn();
+        assertThat(deactivate.getResponse().getStatus()).as("the version before the phone change").isEqualTo(412);
+    }
+
+    private String etagOf(UUID clientId) throws Exception {
+        String etag = mockMvc.perform(get("/api/v1/clients/{id}", clientId)
+                .header("Authorization", bearer("clients.read"))).andReturn().getResponse().getHeader("ETag");
+        assertThat(etag).isNotBlank();
+        return etag;
+    }
+
+    private MvcResult patchClient(UUID clientId, String ifMatch, String body) throws Exception {
+        var request = patch("/api/v1/clients/{id}", clientId)
+                .header("Authorization", bearer("clients.update"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+        return mockMvc.perform(ifMatch == null ? request : request.header("If-Match", ifMatch)).andReturn();
+    }
+
+    @Test
     @DisplayName("an edit refused for a bad answer changes nothing")
     void refusedEditIsNotRecorded() throws Exception {
         String name = "locker_" + suffix();

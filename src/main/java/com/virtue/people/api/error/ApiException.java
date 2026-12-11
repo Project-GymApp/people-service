@@ -35,6 +35,12 @@ public class ApiException extends RuntimeException {
                 "Business rule violated", detail);
     }
 
+    /** The record changed since the caller read it: their {@code If-Match} names an older version. */
+    public static ApiException preconditionFailed(String what) {
+        return new ApiException(HttpStatus.PRECONDITION_FAILED, ErrorTypes.PRECONDITION_FAILED,
+                "Changed since read", what + " changed since it was read. Read it again before writing.");
+    }
+
     public static ApiException dependencyUnavailable(String detail) {
         return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ErrorTypes.DEPENDENCY_UNAVAILABLE,
                 "Dependency unavailable", detail);
