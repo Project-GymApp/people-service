@@ -13,9 +13,15 @@ import com.virtue.people.security.TenantContext;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -145,16 +151,55 @@ public class StaffService {
         return EmployeeDetail.of(profile, person, position);
     }
 
+    /**
+     * The gym's employees, filtered and paged. It used to read every employee of
+     * every gym and filter in memory, one query per row besides: unbounded, and a
+     * scan across tenants for a tenant's question.
+     */
     @Transactional(readOnly = true)
-    public List<EmployeeDetail> list(ActivationStatus status, UUID branchId, UUID positionId) {
+    public Found search(Filters filters, UUID after, int limit) {
         UUID tenantId = TenantContext.require();
-        return staff.findAll().stream()
-                .filter(profile -> tenantId.equals(profile.getTenantId()))
-                .filter(profile -> status == null || profile.getStatus() == status)
-                .filter(profile -> branchId == null || branchId.equals(profile.getMainBranchId()))
-                .filter(profile -> positionId == null || positionId.equals(profile.getPositionId()))
-                .map(profile -> find(profile.getId()))
+        // One row more than asked for sets the cursor without a count query.
+        List<Staff> found = staff.search(tenantId, filters.status(), filters.branchId(),
+                filters.positionId(), blankToNull(filters.document()), lower(filters.email()),
+                prefix(filters.name()), after, Limit.of(limit + 1));
+        boolean more = found.size() > limit;
+        List<Staff> visible = more ? found.subList(0, limit) : found;
+
+        Map<UUID, Person> byPerson = people.findAllById(visible.stream().map(Staff::getUserId).toList())
+                .stream().collect(Collectors.toMap(Person::getId, Function.identity()));
+        Map<UUID, Position> byPosition = positions.findAllById(
+                        visible.stream().map(Staff::getPositionId).filter(Objects::nonNull).distinct().toList())
+                .stream().collect(Collectors.toMap(Position::getId, Function.identity()));
+        List<EmployeeDetail> items = visible.stream()
+                .map(profile -> EmployeeDetail.of(profile, byPerson.get(profile.getUserId()),
+                        byPosition.get(profile.getPositionId())))
                 .toList();
+        return new Found(items, more ? visible.getLast().getId() : null);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static String lower(String value) {
+        String trimmed = blankToNull(value);
+        return trimmed == null ? null : trimmed.toLowerCase(Locale.ROOT);
+    }
+
+    /** By prefix, as clients: "lu" finds Luis Mora. */
+    private static String prefix(String name) {
+        String normalised = lower(name);
+        return normalised == null ? null : normalised + "%";
+    }
+
+    /** Every filter optional; null means "do not narrow by this". */
+    public record Filters(String name, String document, String email, ActivationStatus status,
+            UUID branchId, UUID positionId) {
+    }
+
+    /** {@code nextAfter} is null on the last page. */
+    public record Found(List<EmployeeDetail> items, UUID nextAfter) {
     }
 
     private Staff require(UUID staffId) {

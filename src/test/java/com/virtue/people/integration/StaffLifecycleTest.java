@@ -156,6 +156,63 @@ class StaffLifecycleTest extends IntegrationTestBase {
         assertThat(again.getResponse().getContentAsString()).contains("already an employee");
     }
 
+    @Test
+    @DisplayName("the staff list is this gym's, searched by name prefix, document and email, and paged")
+    void searchesAndPages() throws Exception {
+        UUID position = createPosition("Busqueda-" + UUID.randomUUID());
+        String tag = "zq" + UUID.randomUUID().toString().substring(0, 6);
+        String email = newEmail();
+        UUID first = UUID.fromString((String) registerEmployee(position, email).get("staffId"));
+        UUID second = registerNamed(position, tag, "Uno", "DOC-" + tag);
+        registerNamed(position, tag.toUpperCase(), "Dos", "DOC-" + tag + "-2");
+
+        assertThat(ids(search("q=" + tag))).hasSize(2).contains(second.toString());
+        assertThat(ids(search("document=DOC-" + tag))).containsExactly(second.toString());
+        assertThat(ids(search("email=" + email.toUpperCase()))).containsExactly(first.toString());
+
+        Map<String, Object> page = search("q=" + tag + "&limit=1");
+        assertThat(ids(page)).hasSize(1);
+        assertThat(page.get("nextCursor")).isNotNull();
+        Map<String, Object> rest = search("q=" + tag + "&limit=1&cursor=" + page.get("nextCursor"));
+        assertThat(ids(rest)).hasSize(1).doesNotContainAnyElementsOf(ids(page));
+        assertThat(rest.get("nextCursor")).isNull();
+
+        // Another gym's search does not see them.
+        MvcResult other = mockMvc.perform(get("/api/v1/staff?q=" + tag).header("Authorization",
+                        "Bearer " + TestTokens.forStaff(UUID.randomUUID(), UUID.randomUUID(), "staff.read")))
+                .andReturn();
+        assertThat(ids(json.readValue(other.getResponse().getContentAsString(), Map.class))).isEmpty();
+    }
+
+    private UUID registerNamed(UUID positionId, String firstName, String lastName, String document)
+            throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/v1/staff")
+                        .header("Authorization", bearer("staff.create"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"documentType":"CC","documentNumber":"%s","firstName":"%s","lastName":"%s",
+                                 "email":"%s","positionId":"%s"}
+                                """.formatted(document, firstName, lastName, newEmail(), positionId)))
+                .andReturn();
+        assertThat(result.getResponse().getStatus()).isEqualTo(201);
+        return UUID.fromString((String) json.readValue(
+                result.getResponse().getContentAsString(), Map.class).get("staffId"));
+    }
+
+    private Map<String, Object> search(String query) throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/v1/staff?" + query)
+                        .header("Authorization", bearer("staff.read")))
+                .andReturn();
+        assertThat(result.getResponse().getStatus()).isEqualTo(200);
+        return json.readValue(result.getResponse().getContentAsString(), Map.class);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> ids(Map<String, Object> page) {
+        return ((List<Map<String, Object>>) page.get("items")).stream()
+                .map(row -> (String) row.get("staffId")).toList();
+    }
+
     private UUID createPosition(String name) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v1/positions")
                         .header("Authorization", bearer("positions.write"))

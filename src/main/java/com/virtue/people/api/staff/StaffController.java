@@ -1,5 +1,7 @@
 package com.virtue.people.api.staff;
 
+import com.virtue.people.api.paging.Page;
+import com.virtue.people.api.paging.PageRequest;
 import com.virtue.people.domain.person.ActivationStatus;
 import com.virtue.people.domain.person.MainBranchService;
 import com.virtue.people.domain.staff.StaffService;
@@ -11,7 +13,6 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -61,11 +62,22 @@ public class StaffController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('staff.read')")
-    public List<EmployeeDetail> list(
+    public Page<EmployeeDetail> search(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String document,
+            @RequestParam(required = false) String email,
             @RequestParam(required = false) ActivationStatus status,
             @RequestParam(required = false) UUID branchId,
-            @RequestParam(required = false) UUID positionId) {
-        return staff.list(status, branchId, positionId);
+            @RequestParam(required = false) UUID positionId,
+            @RequestParam(required = false) Integer limit,
+            @RequestParam(required = false) String cursor) {
+        PageRequest page = PageRequest.of(limit, cursor);
+        StaffService.Found found = staff.search(
+                new StaffService.Filters(q, document, email, status, branchId, positionId),
+                page.after().orElse(null), page.limit());
+        return found.nextAfter() == null
+                ? Page.last(found.items())
+                : Page.of(found.items(), PageRequest.encode(found.nextAfter()));
     }
 
     @GetMapping("/{staffId}")
