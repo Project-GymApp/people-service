@@ -102,6 +102,43 @@ paths:
         '400':
           description: The limit is above the maximum, or the cursor is invalid.
 
+  /api/v1/me/profile:
+    get:
+      summary: The client's own profile (013 FR-020)
+      description: |
+        Only a client session; the client is the one the token names. Name,
+        document, email, phone, main branch (by id) and the gym's visible fields
+        the client answered, by label, in the gym's order.
+      security:
+        - clientSession: []
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [firstName, lastName, documentType, documentNumber, email, phone, mainBranchId, fields]
+                properties:
+                  firstName: { type: string }
+                  lastName: { type: string }
+                  documentType: { type: string }
+                  documentNumber: { type: string }
+                  email: { type: string, nullable: true }
+                  phone: { type: string, nullable: true }
+                  mainBranchId: { type: string, format: uuid, nullable: true }
+                  fields:
+                    type: array
+                    items:
+                      type: object
+                      required: [label, value]
+                      properties:
+                        label: { type: string }
+                        value: { type: string }
+        '401':
+          description: No session, or a staff session.
+        '404':
+          description: The client is not of this gym.
   /api/v1/clients/{clientId}:
     get:
       summary: Read a client
@@ -502,6 +539,11 @@ paths:
 
 components:
   securitySchemes:
+    clientSession:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "A client session (013): tenant and client, no staff and no permissions."
     staffSession:
       type: http
       scheme: bearer
