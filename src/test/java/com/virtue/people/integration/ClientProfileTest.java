@@ -56,6 +56,25 @@ class ClientProfileTest extends IntegrationTestBase {
         profile(UUID.randomUUID(), clientId, 404);
     }
 
+    @Test
+    @DisplayName("FR-040, FR-041: two clients of one gym each see only themself, whatever the address names")
+    void eachClientSeesOnlyThemself() throws Exception {
+        String anaEmail = "client-" + UUID.randomUUID() + "@example.com";
+        String otherEmail = "client-" + UUID.randomUUID() + "@example.com";
+        UUID ana = register(anaEmail, "{}");
+        UUID other = register(otherEmail, "{}");
+
+        assertThat(profile(TENANT, ana, 200)).containsEntry("email", anaEmail);
+        assertThat(profile(TENANT, other, 200)).containsEntry("email", otherEmail);
+        // The client comes from the token alone: an id in the query is ignored.
+        MvcResult named = mockMvc.perform(get("/api/v1/me/profile").param("clientId", other.toString())
+                        .header("Authorization", "Bearer " + TestTokens.forClient(TENANT, ana)))
+                .andReturn();
+        assertThat(named.getResponse().getContentAsString()).contains(anaEmail).doesNotContain(otherEmail);
+        // A token naming no client of this gym finds nothing.
+        profile(TENANT, UUID.randomUUID(), 404);
+    }
+
     private Map<String, Object> profile(UUID tenant, UUID clientId, int status) throws Exception {
         MvcResult result = mockMvc.perform(get("/api/v1/me/profile")
                         .header("Authorization", "Bearer " + TestTokens.forClient(tenant, clientId)))
