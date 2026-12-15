@@ -117,6 +117,9 @@ public class SecurityConfig {
                         // Granted to Platform Subscription only.
                         .requestMatchers(HttpMethod.POST, "/internal/v1/tenants/*/owner")
                                 .hasAuthority("SCOPE_people:owner-create")
+                        // Granted to Auth only (013 C35).
+                        .requestMatchers(HttpMethod.GET, "/internal/v1/clients/*/email")
+                                .hasAuthority("SCOPE_people:client-email-read")
                         // Auth grants these to no caller yet.
                         .requestMatchers(HttpMethod.GET, "/internal/v1/clients/*/summary",
                                 "/internal/v1/staff/*/summary")
@@ -134,8 +137,31 @@ public class SecurityConfig {
                 .build();
     }
 
+    /**
+     * A client's own routes (013). Only a client session reaches them, and they
+     * take the client from the token alone, never from the path, query or body.
+     * A staff session is refused here exactly as a client session is refused on
+     * every other route.
+     */
     @Bean
     @Order(4)
+    public SecurityFilterChain clientFilterChain(HttpSecurity http,
+            TenantAuthenticationFilter tenantFilter) throws Exception {
+        NimbusJwtDecoder clientSessions = decoder();
+        clientSessions.setJwtValidator(ServiceTokenValidators.clientSession());
+        return http
+                .securityMatcher("/api/v1/me/**")
+                .csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(clientSessions)))
+                .addFilterAfter(tenantFilter, BearerTokenAuthenticationFilter.class)
+                .build();
+    }
+
+    @Bean
+    @Order(5)
     public SecurityFilterChain applicationFilterChain(HttpSecurity http,
             TenantAuthenticationFilter tenantFilter) throws Exception {
         return http

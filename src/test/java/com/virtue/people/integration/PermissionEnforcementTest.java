@@ -89,6 +89,30 @@ class PermissionEnforcementTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("a client session is refused on every staff operation, as unauthenticated (013 R-902)")
+    void clientSessionIsRefused() throws Exception {
+        for (Guarded operation : operations()) {
+            MvcResult result = mockMvc.perform(operation.request()
+                    .header("Authorization", "Bearer " + TestTokens.forClient(tenant, UUID.randomUUID())))
+                    .andReturn();
+
+            assertThat(result.getResponse().getStatus())
+                    .as("%s must refuse a client session", operation.name())
+                    .isEqualTo(401);
+        }
+    }
+
+    @Test
+    @DisplayName("a staff session is refused on a client's own routes (013 FR-024)")
+    void staffSessionIsRefusedOnClientRoutes() throws Exception {
+        MvcResult result = mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/me/profile")
+                        .header("Authorization", bearer("clients.read")))
+                .andReturn();
+
+        assertThat(result.getResponse().getStatus()).isEqualTo(401);
+    }
+
+    @Test
     @DisplayName("every operation is refused for a token carrying the wrong permission")
     void theWrongPermissionIsRefused() throws Exception {
         for (Guarded operation : operations()) {

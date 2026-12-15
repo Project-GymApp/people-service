@@ -34,10 +34,11 @@ paths:
         `found: false` and a failed password check into the same "invalid
         credentials".
 
-        `staffId` is null when the person holds no employee profile, and Auth
-        then refuses sign-in: credentials exist only for employees.
-        `staffStatus` alone is sufficient, because no profile can be active under
-        an inactive person.
+        `staffId` is null when the person holds no employee profile, `clientId`
+        when they hold no client profile; Auth lets them sign in only as a
+        profile that exists, is active and has access (013). A profile's status
+        alone is sufficient, because no profile can be active under an inactive
+        person.
 
         Attempt counting and throttling belong to Auth, which owns the counters.
       requestBody:
@@ -60,6 +61,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoginIdentity'
+
+  /internal/v1/clients/{clientId}/email:
+    get:
+      summary: C35 — a client's login address (Auth only, 013)
+      description: |
+        Auth gives a client portal access by sending a link to this address,
+        and warns it when a change of address is asked for. Granted to Auth
+        alone: no other service learns a client's address.
+      parameters:
+        - $ref: '#/components/parameters/TenantHeader'
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The address, which may be null, with the client's name and status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [clientId, userId, email, displayName, status]
+                properties:
+                  clientId:
+                    type: string
+                    format: uuid
+                  userId:
+                    type: string
+                    format: uuid
+                  email:
+                    type: [string, 'null']
+                  displayName:
+                    type: string
+                  status:
+                    type: string
+                    enum: [ACTIVE, INACTIVE]
+        '400':
+          description: The tenant header is missing or malformed.
+        '404':
+          description: Unknown, or not in this tenant — indistinguishable.
 
   /internal/v1/clients/{clientId}/summary:
     get:
@@ -347,6 +390,13 @@ components:
           format: uuid
           description: Null when the person holds no employee profile.
         staffStatus:
+          type: [string, 'null']
+          enum: [ACTIVE, INACTIVE, null]
+        clientId:
+          type: [string, 'null']
+          format: uuid
+          description: Null when the person holds no client profile (013).
+        clientStatus:
           type: [string, 'null']
           enum: [ACTIVE, INACTIVE, null]
 

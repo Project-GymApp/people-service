@@ -83,7 +83,9 @@ class InternalContractTest extends IntegrationTestBase {
         assertThat(identity.get("staffId")).isEqualTo(owner.staffId().toString());
         assertThat(identity.get("staffStatus")).isEqualTo("ACTIVE");
         assertThat(identity.keySet())
-                .containsExactlyInAnyOrder("found", "userId", "staffId", "staffStatus");
+                .containsExactlyInAnyOrder("found", "userId", "staffId", "staffStatus",
+                        "clientId", "clientStatus");
+        assertThat(identity.get("clientId")).isNull();
     }
 
     @Test
@@ -96,9 +98,37 @@ class InternalContractTest extends IntegrationTestBase {
                 emailOf(UUID.fromString((String) client.get("userId"))));
 
         assertThat(identity.get("found")).isEqualTo(true);
-        // Credentials exist only for employees: a null staffId is
-        // how Auth learns this person has no way in.
+        // A null staffId and a client profile: Auth may let them in as a client only (013).
         assertThat(identity.get("staffId")).isNull();
+        assertThat(identity.get("clientId")).isEqualTo(clientId.toString());
+        assertThat(identity.get("clientStatus")).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    @DisplayName("C35 gives Auth a client's login address, display name and status")
+    void clientLoginAddress() throws Exception {
+        MvcResult res = mockMvc.perform(get("/internal/v1/clients/{id}/email", clientId)
+                        .header("Authorization", TestTokens.serviceBearer())
+                        .header(InternalTenantFilter.TENANT_HEADER, tenantId.toString()))
+                .andReturn();
+
+        assertThat(res.getResponse().getStatus()).isEqualTo(200);
+        Map<String, Object> body = json.readValue(res.getResponse().getContentAsString(), Map.class);
+        assertThat(body.keySet())
+                .containsExactlyInAnyOrder("clientId", "userId", "email", "displayName", "status");
+        assertThat(body.get("clientId")).isEqualTo(clientId.toString());
+        assertThat((String) body.get("email")).startsWith("carla-");
+        assertThat(body.get("displayName")).isEqualTo("Carla Diaz");
+        assertThat(body.get("status")).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    @DisplayName("C35 answers 404 for another gym's client")
+    void clientLoginAddressOtherGym() throws Exception {
+        assertThat(mockMvc.perform(get("/internal/v1/clients/{id}/email", clientId)
+                        .header("Authorization", TestTokens.serviceBearer())
+                        .header(InternalTenantFilter.TENANT_HEADER, UUID.randomUUID().toString()))
+                .andReturn().getResponse().getStatus()).isEqualTo(404);
     }
 
     @Test

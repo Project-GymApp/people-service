@@ -24,11 +24,20 @@ public final class CurrentActor {
     }
 
     public static Optional<UUID> staffId() {
+        return claim(TokenClaims.STAFF);
+    }
+
+    /** The client a client session names (013); empty for any other caller. */
+    public static Optional<UUID> clientId() {
+        return claim(TokenClaims.CLIENT);
+    }
+
+    private static Optional<UUID> claim(String name) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (!(authentication instanceof JwtAuthenticationToken jwt)) {
             return Optional.empty();
         }
-        String claim = jwt.getToken().getClaimAsString(TokenClaims.STAFF);
+        String claim = jwt.getToken().getClaimAsString(name);
         if (claim == null || claim.isBlank()) {
             return Optional.empty();
         }

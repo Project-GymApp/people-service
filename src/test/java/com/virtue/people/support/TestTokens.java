@@ -50,7 +50,8 @@ public final class TestTokens {
 
     /** Every scope this service's internal endpoints require. */
     public static final String[] ALL_SCOPES = {"people:resolve-login", "people:staff-active",
-            "people:person-summary", "people:person-summaries", "people:clients-list"};
+            "people:person-summary", "people:person-summaries", "people:clients-list",
+            "people:client-email-read"};
 
     /** A service token for this service carrying every scope, as {@code Bearer ...}. */
     public static String serviceBearer() {
@@ -81,6 +82,27 @@ public final class TestTokens {
             return jwt.serialize();
         } catch (Exception e) {
             throw new IllegalStateException("Could not mint a test service token", e);
+        }
+    }
+
+    /** A client session (013): {@code client}, and no {@code staff} or {@code perms}. */
+    public static String forClient(UUID tenantId, UUID clientId) {
+        try {
+            Instant now = Instant.now();
+            JWTClaimsSet claims = new JWTClaimsSet.Builder()
+                    .issuer("virtue-auth")
+                    .subject(UUID.randomUUID().toString())
+                    .claim("tenant", tenantId.toString())
+                    .claim("client", clientId.toString())
+                    .jwtID(UUID.randomUUID().toString())
+                    .issueTime(Date.from(now))
+                    .expirationTime(Date.from(now.plusSeconds(600)))
+                    .build();
+            SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), claims);
+            jwt.sign(new RSASSASigner((RSAPrivateKey) KEY_PAIR.getPrivate()));
+            return jwt.serialize();
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not mint a test client token", e);
         }
     }
 

@@ -4,6 +4,7 @@ import com.virtue.people.api.error.ApiException;
 import com.virtue.people.api.error.ErrorTypes;
 import com.virtue.people.domain.person.PeopleDirectory;
 import com.virtue.people.domain.person.PeopleDirectory.BulkSummaries;
+import com.virtue.people.domain.person.PeopleDirectory.ClientLoginAddress;
 import com.virtue.people.domain.person.PeopleDirectory.LoginIdentity;
 import com.virtue.people.domain.person.PeopleDirectory.PersonSummary;
 import jakarta.validation.Valid;
@@ -52,6 +53,12 @@ public class PeopleInternalController {
     @PostMapping("/people/resolve-login")
     public LoginIdentity resolveLogin(@Valid @RequestBody ResolveLoginRequest request) {
         return directory.resolveLogin(request.tenantId(), request.email());
+    }
+
+    /** 013 C35: Auth only. 404 for an unknown client or another gym's. */
+    @GetMapping("/clients/{clientId}/email")
+    public ClientLoginAddress clientLoginAddress(@PathVariable UUID clientId) {
+        return directory.clientLoginAddress(clientId);
     }
 
     @GetMapping("/clients/{clientId}/summary")

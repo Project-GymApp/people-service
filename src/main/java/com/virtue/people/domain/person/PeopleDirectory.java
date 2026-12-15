@@ -71,13 +71,30 @@ public class PeopleDirectory {
         }
 
         Optional<Staff> profile = staff.findByUserIdAndTenantId(person.get().getId(), tenantId);
-        // A null staffId is how Auth learns this person cannot sign in:
-        // credentials exist only for employees. The employee
-        // status alone is enough for its decision, because no profile can be
-        // active under an inactive person.
+        Optional<Client> client = clients.findByUserIdAndTenantId(person.get().getId(), tenantId);
+        // Null ids are how Auth learns which profiles this person may sign in
+        // as. A profile's status alone is enough for its decision, because no
+        // profile can be active under an inactive person.
         return new LoginIdentity(true, person.get().getId(),
                 profile.map(Staff::getId).orElse(null),
-                profile.map(p -> p.getStatus().name()).orElse(null));
+                profile.map(p -> p.getStatus().name()).orElse(null),
+                client.map(Client::getId).orElse(null),
+                client.map(c -> c.getStatus().name()).orElse(null));
+    }
+
+    /**
+     * A client's login address, for Auth alone (013 C35): giving portal access
+     * and telling the old address that the email is changing. The address
+     * leaves this service only here and in login resolution.
+     */
+    @Transactional(readOnly = true)
+    public ClientLoginAddress clientLoginAddress(UUID clientId) {
+        UUID tenantId = TenantContext.require();
+        Client client = clients.findByIdAndTenantId(clientId, tenantId)
+                .orElseThrow(() -> ApiException.notFound("That client"));
+        Person person = requirePerson(client.getUserId(), tenantId);
+        return new ClientLoginAddress(client.getId(), client.getUserId(), person.getEmail(),
+                person.displayName(), client.getStatus().name());
     }
 
     /** A client, as another service is allowed to see them. */
@@ -210,11 +227,16 @@ public class PeopleDirectory {
     }
 
     /** No secret, in either direction. */
-    public record LoginIdentity(boolean found, UUID userId, UUID staffId, String staffStatus) {
+    public record LoginIdentity(boolean found, UUID userId, UUID staffId, String staffStatus,
+            UUID clientId, String clientStatus) {
 
         static LoginIdentity notFound() {
-            return new LoginIdentity(false, null, null, null);
+            return new LoginIdentity(false, null, null, null, null, null);
         }
+    }
+
+    public record ClientLoginAddress(UUID clientId, UUID userId, String email, String displayName,
+            String status) {
     }
 
     public record PersonSummary(UUID clientId, UUID staffId, UUID userId, String displayName,
