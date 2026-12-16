@@ -91,11 +91,13 @@ substitute.
 
 If Testcontainers cannot reach your Docker (Docker Desktop 29 on Windows proxies
 its named pipes in a way the client rejects), start a database yourself and name
-it:
+it. Use a database of its own, never the local platform's on 5433: the suite creates the app role
+with its own password and leaves events no broker took, and the platform's People then cannot
+connect.
 
 ```bash
-docker compose up -d postgres
-TEST_DB_URL="jdbc:postgresql://localhost:5433/people" TEST_DB_OWNER=virtue_people_owner TEST_DB_OWNER_PASSWORD=local_dev_only ./mvnw verify
+docker run -d --name virtue-people-test-db -e POSTGRES_DB=people -e POSTGRES_USER=virtue_people_owner -e POSTGRES_PASSWORD=owner_password -p 55436:5432 postgres:17-alpine
+TEST_DB_URL="jdbc:postgresql://localhost:55436/people" TEST_DB_OWNER=virtue_people_owner TEST_DB_OWNER_PASSWORD=owner_password ./mvnw verify
 ```
 
 The suite runs with **no** Auth, no Membership and Billing, no Audit and no

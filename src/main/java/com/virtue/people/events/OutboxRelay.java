@@ -42,11 +42,8 @@ public class OutboxRelay {
     @Transactional
     public void drain() {
         List<OutboxRecord> pending =
-                repository.findByPublishedAtIsNullOrderByOccurredAtAsc(Limit.of(batchSize));
+                repository.findByPublishedAtIsNullAndAttemptsLessThanOrderByOccurredAtAsc(maxAttempts, Limit.of(batchSize));
         for (OutboxRecord record : pending) {
-            if (record.getAttempts() >= maxAttempts) {
-                continue;
-            }
             try {
                 rabbitTemplate.convertAndSend(EXCHANGE, record.getEventType(), record.getPayload());
                 record.markPublished(Instant.now());
