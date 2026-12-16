@@ -51,7 +51,7 @@ public final class TestTokens {
     /** Every scope this service's internal endpoints require. */
     public static final String[] ALL_SCOPES = {"people:resolve-login", "people:staff-active",
             "people:person-summary", "people:person-summaries", "people:clients-list",
-            "people:client-email-read"};
+            "people:client-email-read", "people:client-email-set"};
 
     /** A service token for this service carrying every scope, as {@code Bearer ...}. */
     public static String serviceBearer() {

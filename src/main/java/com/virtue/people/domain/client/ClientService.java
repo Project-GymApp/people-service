@@ -126,6 +126,23 @@ public class ClientService {
         }
     }
 
+    /**
+     * The client's own phone (013 FR-026), or their email once Auth has the new address confirmed
+     * (C36). Null leaves a value as it is. A taken email is the usual 409.
+     */
+    @Transactional
+    public void changeOwnContact(UUID clientId, String email, String phone) {
+        Client client = require(clientId);
+        Person person = requirePerson(client.getUserId());
+        try {
+            person.update(null, null, null, null, null, null, email, phone, null, null);
+            people.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw PersonUniqueness.translate(e);
+        }
+        events.clientUpdatedByThemself(client.getId());
+    }
+
     @Transactional
     public void deactivate(UUID clientId, String ifMatch) {
         requireVersion(clientId, ifMatch);

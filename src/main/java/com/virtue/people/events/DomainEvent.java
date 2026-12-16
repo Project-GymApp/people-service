@@ -27,6 +27,12 @@ public record DomainEvent(
                 ActorType.STAFF, staffId, payload);
     }
 
+    public static DomainEvent clientAction(String eventType, UUID tenantId,
+            Map<String, Object> payload) {
+        return new DomainEvent(UUID.randomUUID(), eventType, 1, tenantId, Instant.now(),
+                ActorType.CLIENT, null, payload);
+    }
+
     public static DomainEvent systemAction(String eventType, UUID tenantId,
             Map<String, Object> payload) {
         return new DomainEvent(UUID.randomUUID(), eventType, 1, tenantId, Instant.now(),

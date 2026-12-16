@@ -139,6 +139,33 @@ paths:
           description: No session, or a staff session.
         '404':
           description: The client is not of this gym.
+    patch:
+      summary: The client changes their own phone (013 FR-026)
+      description: |
+        The phone is the only field accepted; any other, or an empty phone, is
+        400. The email changes through Auth's confirmation link (C36). Recorded
+        as people.client.updated with actor type CLIENT (FR-028).
+      security:
+        - clientSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              additionalProperties: false
+              properties:
+                phone: { type: string, maxLength: 40 }
+      responses:
+        '200':
+          description: The profile, as GET answers it.
+        '400':
+          description: A field other than phone, or no phone.
+        '401':
+          description: No session, or a staff session.
+        '404':
+          description: The client is not of this gym.
   /api/v1/clients/{clientId}:
     get:
       summary: Read a client

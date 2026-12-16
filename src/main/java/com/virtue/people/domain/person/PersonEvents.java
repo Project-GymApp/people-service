@@ -40,6 +40,13 @@ public class PersonEvents {
                 "changedFields", changedFields));
     }
 
+    /** The client changed their own phone or email (013 FR-028): same record as staff's, actor the client. */
+    public void clientUpdatedByThemself(UUID clientId) {
+        outbox.append(DomainEvent.clientAction("people.client.updated", TenantContext.require(), Map.of(
+                "clientId", clientId.toString(),
+                "changedFields", java.util.List.of("person"))));
+    }
+
     public void clientDeactivated(UUID clientId) {
         publish("people.client.deactivated", Map.of("clientId", clientId.toString()));
     }

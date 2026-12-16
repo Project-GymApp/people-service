@@ -3,6 +3,7 @@ package com.virtue.people.contract;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.virtue.people.security.InternalTenantFilter;
 import com.virtue.people.support.IntegrationTestBase;
@@ -39,6 +40,9 @@ class ServiceTokenContractTest extends IntegrationTestBase {
                 case "C4" -> get("/internal/v1/staff/{id}/active", UUID.randomUUID());
                 case "C2" -> get("/internal/v1/clients/{id}/summary", UUID.randomUUID());
                 case "C35" -> get("/internal/v1/clients/{id}/email", UUID.randomUUID());
+                case "C36" -> put("/internal/v1/clients/{id}/email", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"new@example.com\"}");
                 case "C3" -> post("/internal/v1/people/summaries")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"clientIds\":[]}");
@@ -61,6 +65,7 @@ class ServiceTokenContractTest extends IntegrationTestBase {
                 new Contract("C4", "people:staff-active", "people:resolve-login"),
                 new Contract("C2", "people:person-summary", "people:staff-active"),
                 new Contract("C35", "people:client-email-read", "people:person-summary"),
+                new Contract("C36", "people:client-email-set", "people:client-email-read"),
                 new Contract("C3", "people:person-summaries", "people:person-summary"),
                 new Contract("C22", "people:clients-list", "people:person-summaries"),
                 new Contract("C22 counts", "people:clients-list", "people:person-summaries"));

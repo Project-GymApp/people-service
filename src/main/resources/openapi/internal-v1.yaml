@@ -104,6 +104,39 @@ paths:
         '404':
           description: Unknown, or not in this tenant — indistinguishable.
 
+    put:
+      summary: C36 — set a client's email (Auth only, 013)
+      description: |
+        Called by Auth when the client followed the link sent to the new
+        address. Recorded as people.client.updated with actor type CLIENT.
+      parameters:
+        - $ref: '#/components/parameters/TenantHeader'
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        '204':
+          description: The address is the client's.
+        '400':
+          description: No valid address, or the tenant header is missing.
+        '404':
+          description: Unknown, or not in this tenant — indistinguishable.
+        '409':
+          description: already-registered — another person in the gym holds it.
   /internal/v1/clients/{clientId}/summary:
     get:
       summary: C2 — a client, as another service may see them

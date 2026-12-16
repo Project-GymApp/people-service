@@ -120,6 +120,9 @@ public class SecurityConfig {
                         // Granted to Auth only (013 C35).
                         .requestMatchers(HttpMethod.GET, "/internal/v1/clients/*/email")
                                 .hasAuthority("SCOPE_people:client-email-read")
+                        // Granted to Auth only (013 C36).
+                        .requestMatchers(HttpMethod.PUT, "/internal/v1/clients/*/email")
+                                .hasAuthority("SCOPE_people:client-email-set")
                         // Auth grants these to no caller yet.
                         .requestMatchers(HttpMethod.GET, "/internal/v1/clients/*/summary",
                                 "/internal/v1/staff/*/summary")
