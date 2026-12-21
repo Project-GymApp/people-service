@@ -111,6 +111,29 @@ public final class TestTokens {
         }
     }
 
+    /** An operator's token (015), as the console gets it from Auth. No route of this service takes one. */
+    public static String forOperator(UUID operatorId) {
+        try {
+            Instant now = Instant.now();
+            JWTClaimsSet claims = new JWTClaimsSet.Builder()
+                    .issuer("virtue-auth")
+                    .audience("virtue-console")
+                    .subject(operatorId.toString())
+                    .claim("sid", UUID.randomUUID().toString())
+                    .claim("token_use", "operator")
+                    .jwtID(UUID.randomUUID().toString())
+                    .issueTime(Date.from(now))
+                    .expirationTime(Date.from(now.plusSeconds(45)))
+                    .build();
+            SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
+                    .type(new JOSEObjectType("op+jwt")).build(), claims);
+            jwt.sign(new RSASSASigner((RSAPrivateKey) KEY_PAIR.getPrivate()));
+            return jwt.serialize();
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not mint a test operator token", e);
+        }
+    }
+
     private static String sign(UUID tenantId, UUID staffId, List<String> permissions) {
         try {
             Instant now = Instant.now();

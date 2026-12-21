@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.virtue.people.support.FakeOrganization;
 import com.virtue.people.support.IntegrationTestBase;
 import com.virtue.people.support.TestTokens;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -98,6 +99,24 @@ class PermissionEnforcementTest extends IntegrationTestBase {
 
             assertThat(result.getResponse().getStatus())
                     .as("%s must refuse a client session", operation.name())
+                    .isEqualTo(401);
+        }
+    }
+
+    @Test
+    @DisplayName("an operator of Virtue is refused on every staff, client and service route (015 FR-023)")
+    void operatorIsRefused() throws Exception {
+        String operator = "Bearer " + TestTokens.forOperator(UUID.randomUUID());
+        List<Guarded> routes = new ArrayList<>(operations());
+        routes.add(new Guarded("a client's own profile", "", MockMvcRequestBuilders.get("/api/v1/me/profile")));
+        routes.add(new Guarded("a service's read", "", MockMvcRequestBuilders.get("/internal/v1/clients")
+                .header("X-Virtue-Tenant-Id", tenant)));
+
+        for (Guarded route : routes) {
+            MvcResult result = mockMvc.perform(route.request().header("Authorization", operator)).andReturn();
+
+            assertThat(result.getResponse().getStatus())
+                    .as("%s must refuse an operator", route.name())
                     .isEqualTo(401);
         }
     }
