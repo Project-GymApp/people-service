@@ -64,11 +64,16 @@ public final class TestTokens {
      * @param secondsToLive negative for one that has already expired
      */
     public static String forService(String audience, long secondsToLive, String... scopes) {
+        return forCaller("auth", audience, secondsToLive, scopes);
+    }
+
+    /** The same, naming the calling service as Auth does in {@code sub}. */
+    public static String forCaller(String caller, String audience, long secondsToLive, String... scopes) {
         try {
             Instant now = Instant.now();
             JWTClaimsSet claims = new JWTClaimsSet.Builder()
                     .issuer("virtue-auth")
-                    .subject("auth")
+                    .subject(caller)
                     .audience(audience)
                     .claim("scope", String.join(" ", scopes))
                     .claim("token_use", "service")

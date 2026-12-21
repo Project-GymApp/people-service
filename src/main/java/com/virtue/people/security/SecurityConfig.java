@@ -117,7 +117,7 @@ public class SecurityConfig {
                         // Granted to Platform Subscription only.
                         .requestMatchers(HttpMethod.POST, "/internal/v1/tenants/*/owner")
                                 .hasAuthority("SCOPE_people:owner-create")
-                        // Granted to Auth only (013 C35).
+                        // Granted to Auth (013 C35) and Scheduling (014, the address of a cancellation email).
                         .requestMatchers(HttpMethod.GET, "/internal/v1/clients/*/email")
                                 .hasAuthority("SCOPE_people:client-email-read")
                         // Granted to Auth only (013 C36).

@@ -106,6 +106,19 @@ class ServiceTokenContractTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("C35 answers Scheduling, its second caller, on the scope Auth grants it; its other scopes do not open it")
+    void clientEmailForScheduling() throws Exception {
+        MockHttpServletRequestBuilder granted = get("/internal/v1/clients/{id}/email", UUID.randomUUID())
+                .header(InternalTenantFilter.TENANT_HEADER, TENANT.toString());
+        assertThat(status(granted, TestTokens.forCaller("scheduling", "people", 300, "people:client-email-read")))
+                .isNotIn(401, 403);
+        MockHttpServletRequestBuilder others = get("/internal/v1/clients/{id}/email", UUID.randomUUID())
+                .header(InternalTenantFilter.TENANT_HEADER, TENANT.toString());
+        assertThat(status(others, TestTokens.forCaller("scheduling", "people", 300,
+                "people:person-summary", "people:person-summaries", "people:staff-active"))).isEqualTo(403);
+    }
+
+    @Test
     @DisplayName("a service token is not a staff session")
     void serviceTokenIsNotASession() throws Exception {
         assertThat(status(get("/api/v1/clients"),
