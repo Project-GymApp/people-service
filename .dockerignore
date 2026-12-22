@@ -1,0 +1,8 @@
+target/
+.git
+.github/
+docs/
+Dockerfile*
+.dockerignore
+*.log
+.env*
