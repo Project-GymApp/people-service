@@ -11,19 +11,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * A person and their profiles leave together, attempted the way a defect would
- * break it.
- *
- * <p>The rule — no profile may be active under an inactive person — is a
- * security property. Login resolution reports only the employee profile's
- * status, and Auth trusts it to decide who may sign in, so an employee profile
- * left active under a deactivated person is a sign-in bypass that every
- * functional test in this service would pass.
- *
- * <p>These attempts go over raw JDBC as the application role, so application
- * code cannot be what refuses them. The database must.
- */
 class PersonStatusInvariantTest extends IntegrationTestBase {
 
     @Test
@@ -65,10 +52,6 @@ class PersonStatusInvariantTest extends IntegrationTestBase {
             UUID client = IsolationFixtures.client(owner, IsolationFixtures.TENANT_A, person,
                     "ACTIVE");
 
-            // The person first, which an immediate trigger would refuse even
-            // though the transaction ends perfectly consistent. Deferring the
-            // check to commit is what lets the domain write in whichever order
-            // reads best.
             assertThatCode(() -> {
                 setPersonStatus(owner, person, "INACTIVE");
                 setClientStatus(owner, client, "INACTIVE");

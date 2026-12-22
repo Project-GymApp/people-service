@@ -11,19 +11,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
 
-/**
- * A client as the gym's own staff see them, through the tenant-facing API.
- *
- * <p>Deliberately not what the internal contracts return: those carry identity,
- * status, display name and branch only. A receptionist looking at
- * a member's record needs their contact details; another service validating an
- * enrollment does not, and giving it them anyway is how personal data spreads
- * across a platform one convenience at a time.
- *
- * <p>{@code customFields} are the gym's own fields, by internal name (012): the
- * record and its edit form need them, and {@code clients.read} is what the front
- * desk holds, not {@code users.read}.
- */
 public record ClientDetail(
         UUID clientId,
         UUID userId,
@@ -58,12 +45,6 @@ public record ClientDetail(
                 client.getEmergencyContactPhone(), client.getNotes(), new TreeMap<>(customFields));
     }
 
-    /**
-     * The version a write's {@code If-Match} must name (012 US2-5): a digest of
-     * everything shown, so any change by anyone - person, profile, branch, status
-     * or a field answer - makes it stale. Computed, never stored: no migration,
-     * and it cannot drift from what was read.
-     */
     public String etag() {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")

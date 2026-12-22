@@ -14,7 +14,6 @@ public final class TenantContext {
         CURRENT.set(tenantId);
     }
 
-    /** Empty for operator work, which runs before any tenant context can exist. */
     public static Optional<UUID> current() {
         return Optional.ofNullable(CURRENT.get());
     }

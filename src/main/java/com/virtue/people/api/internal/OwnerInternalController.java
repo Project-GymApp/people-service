@@ -17,15 +17,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * The service-token form of the operator's owner step, so
- * Platform Subscription's self sign-up creates a gym's first employee without
- * holding an operator credential. Same service, same effects, same idempotency
- * (the person's email or document), and no credential: that is Auth's step.
- *
- * <p>The tenant travels in {@code X-Virtue-Tenant-Id} like every internal call
- * and must be the gym in the path; a mismatch is a miss, not a cross-tenant write.
- */
 @RestController
 @RequestMapping("/internal/v1/tenants")
 public class OwnerInternalController {

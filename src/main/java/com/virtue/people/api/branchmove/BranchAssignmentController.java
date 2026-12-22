@@ -18,15 +18,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * After a branch closes: see who is still on it, select them, and
- * move them somewhere the gym still operates.
- *
- * <p>Nothing here happens automatically. Closing a branch leaves every
- * assignment exactly as it was, and a gym decides deliberately where those
- * people go — which is the difference between a record the gym maintains and one
- * the system rewrites behind it.
- */
 @RestController
 @RequestMapping("/api/v1/people")
 public class BranchAssignmentController {
@@ -40,10 +31,6 @@ public class BranchAssignmentController {
         this.mainBranch = mainBranch;
     }
 
-    /**
-     * Accepts an <em>inactive</em> branch quite deliberately: "who is still
-     * assigned to the one we closed" is the question this answers.
-     */
     @GetMapping
     @PreAuthorize("hasAuthority('users.read')")
     public List<Assignment> assignedTo(
@@ -53,18 +40,6 @@ public class BranchAssignmentController {
         return assignments.assignedTo(branchId, profileType, status);
     }
 
-    /**
-     * Moves many people at once.
-     *
-     * <p>The target branch is confirmed <strong>once</strong> for the whole
-     * operation, before the transaction opens: the answer cannot differ between
-     * rows of one request, and 500 calls to Organization for one operation would
-     * be exactly the chatty coupling a service boundary is meant to prevent.
-     *
-     * <p>Requires the same permission as assigning a branch to one person —
-     * moving many is not a distinct authority. A selection
-     * spanning both kinds needs both.
-     */
     @PostMapping("/main-branch/move")
     @PreAuthorize("(#request.clientIds() == null or #request.clientIds().isEmpty() "
             + "or hasAuthority('clients.update')) "

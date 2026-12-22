@@ -25,17 +25,6 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * The gym's employees: the people who actually use Virtue.
- *
- * <p>Only employees authenticate, so this is the record the whole
- * platform's access model rests on. Deactivating one is therefore not a tidying
- * operation — it is how someone loses access, by way of the event Auth consumes
- * to destroy their credential and revoke their sessions.
- *
- * <p>There is deliberately no operation here that assigns a role or a
- * permission. Authorization belongs to Auth, and a job title grants nothing.
- */
 @Service
 public class StaffService {
 
@@ -52,11 +41,6 @@ public class StaffService {
         this.events = events;
     }
 
-    /**
-     * Registers a person as an employee, or gives an existing person the
-     * employee profile they do not have yet — the trainer who already trains
-     * here is one person with two roles.
-     */
     @Transactional
     public Employment register(NewEmployee details, UUID validatedBranchId) {
         UUID tenantId = TenantContext.require();
@@ -108,16 +92,9 @@ public class StaffService {
         }
 
         profile.update(positionId, hireDate);
-        // A change of job title changes nothing about what they may do: the
-        // permissions are roles, and roles are Auth's.
         events.staffUpdated(profile.getId(), changed);
     }
 
-    /**
-     * The employee leaves. Their record stays; their access does not — Auth
-     * consumes the published fact and destroys the credential.
-     * This succeeds whether or not Auth is reachable.
-     */
     @Transactional
     public void deactivate(UUID staffId) {
         Staff profile = require(staffId);
@@ -151,15 +128,9 @@ public class StaffService {
         return EmployeeDetail.of(profile, person, position);
     }
 
-    /**
-     * The gym's employees, filtered and paged. It used to read every employee of
-     * every gym and filter in memory, one query per row besides: unbounded, and a
-     * scan across tenants for a tenant's question.
-     */
     @Transactional(readOnly = true)
     public Found search(Filters filters, UUID after, int limit) {
         UUID tenantId = TenantContext.require();
-        // One row more than asked for sets the cursor without a count query.
         List<Staff> found = staff.search(tenantId, filters.status(), filters.branchId(),
                 filters.positionId(), blankToNull(filters.document()), lower(filters.email()),
                 prefix(filters.name()), after, Limit.of(limit + 1));
@@ -187,18 +158,15 @@ public class StaffService {
         return trimmed == null ? null : trimmed.toLowerCase(Locale.ROOT);
     }
 
-    /** By prefix, as clients: "lu" finds Luis Mora. */
     private static String prefix(String name) {
         String normalised = lower(name);
         return normalised == null ? null : normalised + "%";
     }
 
-    /** Every filter optional; null means "do not narrow by this". */
     public record Filters(String name, String document, String email, ActivationStatus status,
             UUID branchId, UUID positionId) {
     }
 
-    /** {@code nextAfter} is null on the last page. */
     public record Found(List<EmployeeDetail> items, UUID nextAfter) {
     }
 

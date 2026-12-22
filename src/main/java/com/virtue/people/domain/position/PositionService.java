@@ -10,15 +10,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * The gym's job titles.
- *
- * <p>A job title names what someone does and grants nothing. The
- * permissions that decide what an employee may do in Virtue are roles, they live
- * in the Auth Service, and changing a title here changes none of them — which is
- * why a gym can rename "Recepcionista" to "Atención al cliente" without anyone
- * losing access.
- */
 @Service
 public class PositionService {
 
@@ -50,10 +41,6 @@ public class PositionService {
         return position;
     }
 
-    /**
-     * Employees already holding it keep it: a closed job title is a decision
-     * about future hiring, not a reason to rewrite anyone's record.
-     */
     @Transactional
     public Position deactivate(UUID positionId) {
         Position position = require(positionId);
@@ -81,10 +68,6 @@ public class PositionService {
         return require(positionId);
     }
 
-    /**
-     * The title an employee may be given. Inactive titles are refused here
-     * rather than at the database, so the message says why.
-     */
     @Transactional(readOnly = true)
     public Position requireAssignable(UUID positionId) {
         Position position = require(positionId);

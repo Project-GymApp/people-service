@@ -11,16 +11,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/**
- * The gym-member role a person plays in this gym.
- *
- * <p>A client may exist with no enrollment and no membership: the
- * Virtue document lists registering a client as its own operation, and nothing
- * here references either — they belong to Membership and Billing.
- *
- * <p>Never deleted. A client who leaves becomes inactive and keeps every detail
- * recorded about them, because the gym's history of them is the point.
- */
 @Entity
 @Table(name = "clients")
 public class Client {
@@ -34,7 +24,6 @@ public class Client {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    /** Crosses into Organization: an identifier, never a foreign key. */
     @Column(name = "main_branch_id")
     private UUID mainBranchId;
 
@@ -92,16 +81,11 @@ public class Client {
         touch();
     }
 
-    /** Validated against Organization before it reaches here. */
     public void assignMainBranch(UUID branchId) {
         this.mainBranchId = branchId;
         touch();
     }
 
-    /**
-     * The client leaves the gym. Nothing is deleted, and nothing owned by another
-     * service is touched: this service publishes the fact and does nothing else.
-     */
     public void deactivate() {
         this.status = ActivationStatus.INACTIVE;
         touch();

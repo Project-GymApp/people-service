@@ -15,14 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * The difference that ruled out application-layer filtering.
- *
- * <p>A Hibernate tenant filter or a repository convention protects the queries
- * that go through it. One native query — a report, an optimisation, a migration
- * helper — steps around it and reads every gym. The policy does not care how the
- * statement was written.
- */
 class RlsNativeQueryTest extends IntegrationTestBase {
 
     @Autowired

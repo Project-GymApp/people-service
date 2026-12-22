@@ -10,24 +10,11 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.UUID;
 
-/**
- * Two-gym seed data shared by the isolation tests.
- *
- * <p>Seeded as the owner, which in a test database is a superuser and so is not
- * subject to the policies. That is the point: the fixtures need rows the
- * application role must not be able to see.
- *
- * <p>Idempotent, because several test classes seed the same two gyms into one
- * shared database and each runs in its own transaction. A strict insert would
- * make the second class to run fail on a unique index rather than on anything it
- * was testing.
- */
 final class IsolationFixtures {
 
     static final UUID TENANT_A = UUID.fromString("aaaaaaaa-1111-1111-1111-111111111111");
     static final UUID TENANT_B = UUID.fromString("bbbbbbbb-2222-2222-2222-222222222222");
 
-    /** The same person, in both gyms. Two unrelated records. */
     static final String SHARED_EMAIL = "maria@example.com";
     static final String SHARED_DOCUMENT = "1020304050";
 

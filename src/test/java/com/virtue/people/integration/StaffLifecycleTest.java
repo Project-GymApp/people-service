@@ -21,14 +21,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Employees: the people who actually use Virtue, and the records the platform's
- * whole access model rests on.
- *
- * <p>Deactivating one is not tidying. It is how someone loses access, and it has
- * to work whether or not the service that holds their credential is reachable
- * — otherwise a gym could not fire anyone during an Auth outage.
- */
 class StaffLifecycleTest extends IntegrationTestBase {
 
     private static final UUID TENANT = UUID.randomUUID();
@@ -72,8 +64,6 @@ class StaffLifecycleTest extends IntegrationTestBase {
 
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
         assertThat(read(staffId).get("positionId")).isEqualTo(manager.toString());
-        // Permissions are roles and roles are Auth's: nothing in this response
-        // or this service says anything about what they may now do.
         assertThat(result.getResponse().getContentAsString())
                 .doesNotContain("permission", "role", "perms");
     }
@@ -97,10 +87,6 @@ class StaffLifecycleTest extends IntegrationTestBase {
         UUID position = createPosition("Entrenador-" + UUID.randomUUID());
         UUID staffId = UUID.fromString((String) registerEmployee(position, newEmail()).get("staffId"));
 
-        // There is nothing to stop: this service has no Auth client at all, and
-        // ArchitectureRulesTest fails the build if one appears. The fact travels
-        // through the outbox, which survives Auth being down for as long as it
-        // takes.
         MvcResult result = mockMvc.perform(post("/api/v1/staff/{id}/deactivate", staffId)
                 .header("Authorization", bearer("staff.update"))).andReturn();
 
@@ -177,7 +163,6 @@ class StaffLifecycleTest extends IntegrationTestBase {
         assertThat(ids(rest)).hasSize(1).doesNotContainAnyElementsOf(ids(page));
         assertThat(rest.get("nextCursor")).isNull();
 
-        // Another gym's search does not see them.
         MvcResult other = mockMvc.perform(get("/api/v1/staff?q=" + tag).header("Authorization",
                         "Bearer " + TestTokens.forStaff(UUID.randomUUID(), UUID.randomUUID(), "staff.read")))
                 .andReturn();

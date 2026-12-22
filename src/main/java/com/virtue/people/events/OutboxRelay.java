@@ -12,11 +12,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Drains the outbox to RabbitMQ, at-least-once: a crash between publishing and
- * marking causes redelivery, which is why consumers deduplicate on the event id.
- * Marking first would lose events instead.
- */
 @Component
 @ConditionalOnProperty(name = "virtue.outbox.relay.enabled", havingValue = "true", matchIfMissing = true)
 public class OutboxRelay {

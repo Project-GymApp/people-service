@@ -18,20 +18,6 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * What other services are allowed to learn about a person.
- *
- * <p>Deliberately narrower than the tenant-facing view: identity, status,
- * display name, main branch, and an employee's job title. Never a document,
- * contact detail, address, emergency contact, observation or custom field value
- * Enrolling someone does not require knowing their address, and a
- * platform where every service holds every detail is one leak away from holding
- * it publicly.
- *
- * <p>These are projections built by hand rather than serialised entities.
- * Serialising an entity is precisely how a field added next year escapes into a
- * contract nobody re-read.
- */
 @Service
 public class PeopleDirectory {
 
@@ -50,17 +36,6 @@ public class PeopleDirectory {
         this.tenantScope = tenantScope;
     }
 
-    /**
-     * Resolves a login identifier at sign-in.
-     *
-     * <p>Carries no secret in either direction: this service holds none, and Auth
-     * verifies the password against its own store. The answer is the same shape
-     * whether or not the identifier exists, so the call cannot be used to
-     * discover who has an account.
-     *
-     * <p>The tenant comes from the request body: the caller has no session yet,
-     * which is the whole point of the call.
-     */
     @Transactional(readOnly = true)
     public LoginIdentity resolveLogin(UUID tenantId, String email) {
         tenantScope.adopt(tenantId);
@@ -72,9 +47,6 @@ public class PeopleDirectory {
 
         Optional<Staff> profile = staff.findByUserIdAndTenantId(person.get().getId(), tenantId);
         Optional<Client> client = clients.findByUserIdAndTenantId(person.get().getId(), tenantId);
-        // Null ids are how Auth learns which profiles this person may sign in
-        // as. A profile's status alone is enough for its decision, because no
-        // profile can be active under an inactive person.
         return new LoginIdentity(true, person.get().getId(),
                 profile.map(Staff::getId).orElse(null),
                 profile.map(p -> p.getStatus().name()).orElse(null),
@@ -82,11 +54,6 @@ public class PeopleDirectory {
                 client.map(c -> c.getStatus().name()).orElse(null));
     }
 
-    /**
-     * A client's login address, for Auth alone (013 C35): giving portal access
-     * and telling the old address that the email is changing. The address
-     * leaves this service only here and in login resolution.
-     */
     @Transactional(readOnly = true)
     public ClientLoginAddress clientLoginAddress(UUID clientId) {
         UUID tenantId = TenantContext.require();
@@ -97,7 +64,6 @@ public class PeopleDirectory {
                 person.displayName(), client.getStatus().name());
     }
 
-    /** A client, as another service is allowed to see them. */
     @Transactional(readOnly = true)
     public PersonSummary clientSummary(UUID clientId) {
         UUID tenantId = TenantContext.require();
@@ -108,7 +74,6 @@ public class PeopleDirectory {
         return PersonSummary.ofClient(client, person);
     }
 
-    /** An employee, likewise. */
     @Transactional(readOnly = true)
     public PersonSummary staffSummary(UUID staffId) {
         UUID tenantId = TenantContext.require();
@@ -122,13 +87,6 @@ public class PeopleDirectory {
         return PersonSummary.ofStaff(profile, person, positionName);
     }
 
-    /**
-     * Many at once, because Reporting listing a hundred payments
-     * should not make a hundred calls across a service boundary.
-     *
-     * <p>Unknown identifiers are omitted rather than raising: a report naming a
-     * record this gym cannot see is a report with a gap, not a failure.
-     */
     @Transactional(readOnly = true)
     public BulkSummaries summaries(List<UUID> clientIds, List<UUID> staffIds) {
         UUID tenantId = TenantContext.require();
@@ -161,14 +119,9 @@ public class PeopleDirectory {
                         .toList());
     }
 
-    /**
-     * The gym's clients for a report: exactly identity, status, main branch and
-     * registration date. Never a document, contact, birth date or custom field.
-     */
     @Transactional(readOnly = true)
     public ClientPage clientList(ActivationStatus status, UUID mainBranchId, int offset, int limit) {
         UUID tenantId = TenantContext.require();
-        // One extra row tells whether another page follows.
         List<Object[]> rows = clients.listForReport(tenantId, status, mainBranchId, new OffsetLimit(offset, limit + 1));
         List<ClientListing> items = rows.stream().limit(limit).map(r -> {
             Client c = (Client) r[0];
@@ -179,7 +132,6 @@ public class PeopleDirectory {
         return new ClientPage(items, rows.size() > limit ? String.valueOf(offset + limit) : null);
     }
 
-    /** Client counts by status, by main branch or for the whole gym. */
     @Transactional(readOnly = true)
     public ClientCounts clientCounts(boolean byMainBranch) {
         UUID tenantId = TenantContext.require();
@@ -195,7 +147,6 @@ public class PeopleDirectory {
                 .toList());
     }
 
-    /** Paging by an exact offset - PageRequest only knows whole pages of one size. */
     record OffsetLimit(long offset, int limit) implements org.springframework.data.domain.Pageable {
         @Override public int getPageNumber() { return (int) (offset / limit); }
         @Override public int getPageSize() { return limit; }
@@ -226,7 +177,6 @@ public class PeopleDirectory {
                 .orElseThrow(() -> ApiException.notFound("That person"));
     }
 
-    /** No secret, in either direction. */
     public record LoginIdentity(boolean found, UUID userId, UUID staffId, String staffStatus,
             UUID clientId, String clientStatus) {
 

@@ -15,13 +15,6 @@ import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import org.yaml.snakeyaml.Yaml;
 
-/**
- * The published document and the running service must describe the same API.
- *
- * <p>Checked against the live routing table rather than against source, so a
- * route added without a line in the contract fails the build — which is the only
- * way a contract stays true of a service that keeps being worked on.
- */
 class ApiContractTest extends IntegrationTestBase {
 
     @Autowired
@@ -51,8 +44,6 @@ class ApiContractTest extends IntegrationTestBase {
                 .filter(path -> !served.contains(path))
                 .toList();
 
-        // A contract that promises what nobody serves is worse than none: a
-        // consumer builds against it and discovers the gap in production.
         assertThat(promised).as("documented routes nobody serves").isEmpty();
     }
 

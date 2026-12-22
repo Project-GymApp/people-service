@@ -30,15 +30,6 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 
-/**
- * Consumer side of Auth's published key set.
- *
- * <p>Drives this service's real {@code jwtDecoder()} against a JWKS served in
- * exactly the shape Auth publishes - kty, kid, n, e, use, alg - and a token
- * shaped like the ones Auth issues. A verifier change that stops accepting Auth's
- * tokens, or starts accepting a forged one, fails here rather than in
- * production.
- */
 class AuthJwksConsumerTest {
 
     private static final String JWKS_PATH = "/internal/v1/.well-known/jwks.json";
@@ -76,7 +67,6 @@ class AuthJwksConsumerTest {
                 new OperatorProperties(0, null)).jwtDecoder();
     }
 
-    /** The claims Auth's access tokens carry, and nothing else. */
     private static JWTClaimsSet claims(UUID tenant) {
         Instant now = Instant.now();
         return new JWTClaimsSet.Builder()

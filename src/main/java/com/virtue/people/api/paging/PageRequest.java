@@ -8,7 +8,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 
-/** Defaults to 50, capped at 200. */
 public record PageRequest(int limit, Optional<UUID> after) {
 
     public static final int DEFAULT_LIMIT = 50;
@@ -23,7 +22,6 @@ public record PageRequest(int limit, Optional<UUID> after) {
         return new PageRequest(resolved, decode(cursor));
     }
 
-    /** Opaque to callers so its shape can change. */
     public static String encode(UUID lastId) {
         return Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(lastId.toString().getBytes(StandardCharsets.UTF_8));

@@ -9,7 +9,6 @@ import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** A pending or published outbox row. */
 @Entity
 @Table(name = "outbox")
 public class OutboxRecord {

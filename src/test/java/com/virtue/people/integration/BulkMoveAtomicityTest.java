@@ -24,14 +24,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Every way a bulk move can be refused, and the one thing that must be true of
- * all of them: <strong>nobody moves</strong>.
- *
- * <p>Atomicity is what makes the operation safe to retry. A partially applied
- * move would leave the gym unable to tell what still needed doing, and the
- * obvious remedy — running it again — would be guesswork.
- */
 class BulkMoveAtomicityTest extends IntegrationTestBase {
 
     private static final UUID TENANT = UUID.randomUUID();
@@ -81,8 +73,6 @@ class BulkMoveAtomicityTest extends IntegrationTestBase {
         MvcResult result = attemptMove(to, List.of(clientId, UUID.randomUUID()));
 
         assertThat(result.getResponse().getStatus()).isEqualTo(404);
-        // The valid half of the selection is untouched: either all of it applies
-        // or none of it does.
         assertThat(branchOf(clientId)).isEqualTo(from.toString());
     }
 
@@ -142,9 +132,6 @@ class BulkMoveAtomicityTest extends IntegrationTestBase {
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
         assertThat(json.readValue(result.getResponse().getContentAsString(), Map.class)
                 .get("moved")).isEqualTo(200);
-        // The budget is a minute. One short transaction of primary-key updates
-        // should be nowhere near it, and if it ever is, something has changed
-        // that deserves noticing.
         assertThat(took).isLessThan(Duration.ofSeconds(60));
     }
 

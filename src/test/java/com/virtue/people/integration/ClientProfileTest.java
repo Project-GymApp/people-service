@@ -17,7 +17,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
-/** 013 FR-020: a client reads their own profile, and only their own. */
 class ClientProfileTest extends IntegrationTestBase {
 
     private static final UUID TENANT = UUID.randomUUID();
@@ -66,12 +65,10 @@ class ClientProfileTest extends IntegrationTestBase {
 
         assertThat(profile(TENANT, ana, 200)).containsEntry("email", anaEmail);
         assertThat(profile(TENANT, other, 200)).containsEntry("email", otherEmail);
-        // The client comes from the token alone: an id in the query is ignored.
         MvcResult named = mockMvc.perform(get("/api/v1/me/profile").param("clientId", other.toString())
                         .header("Authorization", "Bearer " + TestTokens.forClient(TENANT, ana)))
                 .andReturn();
         assertThat(named.getResponse().getContentAsString()).contains(anaEmail).doesNotContain(otherEmail);
-        // A token naming no client of this gym finds nothing.
         profile(TENANT, UUID.randomUUID(), 404);
     }
 

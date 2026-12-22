@@ -19,15 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * The gym's own fields, and the answers people give to them.
- *
- * <h2>Required applies going forward, never backwards</h2>
- * A gym that decides today it wants everyone's blood type has not thereby made
- * every existing member invalid. Requiring it stops the next
- * registration that omits it; it does not reach back and break the records of
- * people who joined before anyone thought to ask.
- */
 @Service
 public class PersonFieldService {
 
@@ -49,8 +40,6 @@ public class PersonFieldService {
             throw ApiException.ruleViolated("A choice field needs the choices people may pick.");
         }
         if (type != FieldType.SINGLE_CHOICE && options != null && !options.isEmpty()) {
-            // Options on a date field are noise some later reader would try to
-            // honour.
             throw ApiException.ruleViolated("Only a choice field may carry options.");
         }
 
@@ -94,7 +83,6 @@ public class PersonFieldService {
                 : fields.findByTenantIdAndStatusOrderByDisplayOrderAscNameAsc(tenantId, status);
     }
 
-    /** What one person has answered, by internal field name. */
     @Transactional(readOnly = true)
     public Map<String, String> valuesFor(UUID userId) {
         UUID tenantId = TenantContext.require();
@@ -109,13 +97,6 @@ public class PersonFieldService {
                         value -> value.getValue() == null ? "" : value.getValue()));
     }
 
-    /**
-     * Records what someone answered, checking each value against the field that
-     * defines it.
-     *
-     * @param registering true when the person is being created, which is when
-     *     required fields must be satisfied
-     */
     @Transactional
     public void record(UUID userId, Map<String, String> answers, boolean registering) {
         UUID tenantId = TenantContext.require();
@@ -190,7 +171,6 @@ public class PersonFieldService {
             case BOOLEAN -> parseBoolean(field, value);
             case SINGLE_CHOICE -> requireOneOfTheChoices(field, value);
             case TEXT -> {
-                // Anything printable; the gym decides what it means.
             }
         }
     }

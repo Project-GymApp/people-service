@@ -13,24 +13,6 @@ import java.util.UUID;
 import javax.sql.DataSource;
 import org.springframework.jdbc.datasource.DelegatingDataSource;
 
-/**
- * Publishes the current tenant to the database session, where the row-level
- * security policies read it.
- *
- * <p>{@code SET LOCAL} binds to the current transaction, so the scope must be
- * established after the transaction begins and before its first statement. It is
- * applied lazily, just before a statement is created, because no single signal
- * reliably marks the beginning: Spring calls {@code setAutoCommit(false)} only
- * when the connection is not already in that state, so hooking that alone leaves
- * read-only transactions unscoped.
- *
- * <p>Transaction-scoped rather than session-scoped, so a pooled connection cannot
- * carry one tenant's scope into the request that borrows it next.
- *
- * <p>With no tenant — operator work, or an ordering mistake — nothing is
- * published and the policies match no row. Reads return nothing rather than
- * everything.
- */
 public class TenantScopedDataSource extends DelegatingDataSource {
 
     public TenantScopedDataSource(DataSource delegate) {

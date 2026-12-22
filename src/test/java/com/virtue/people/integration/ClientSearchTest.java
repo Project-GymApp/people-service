@@ -19,13 +19,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Finding a member again — by name at the front desk, by document when they have
- * forgotten which email they used, by branch when a location closes.
- *
- * <p>Always bounded: an unbounded list over a gym's whole membership is both a
- * denial-of-service surface and a bulk personal-data surface.
- */
 class ClientSearchTest extends IntegrationTestBase {
 
     private static final UUID TENANT = UUID.randomUUID();
@@ -100,7 +93,6 @@ class ClientSearchTest extends IntegrationTestBase {
     void neverCrossesIntoAnotherGym() throws Exception {
         List<Map<String, Object>> found = search("q=Ana");
 
-        // Both gyms have an Ana Ruiz. This one sees one of them.
         assertThat(found).hasSize(1);
         assertThat(found.getFirst().get("email")).isEqualTo(anaEmail);
     }
@@ -131,8 +123,6 @@ class ClientSearchTest extends IntegrationTestBase {
     void oversizedPageIsRefused() throws Exception {
         MvcResult result = perform("limit=5000");
 
-        // Silently returning 200 rows for a request for 5000 hides the limit and
-        // makes the caller think it has everything.
         assertThat(result.getResponse().getStatus()).isEqualTo(400);
     }
 
@@ -144,8 +134,6 @@ class ClientSearchTest extends IntegrationTestBase {
         assertThat(row.keySet()).containsExactlyInAnyOrder(
                 "clientId", "userId", "displayName", "documentNumber", "email", "phone",
                 "status", "mainBranchId");
-        // A screen showing hundreds of people at once has no business carrying
-        // addresses, emergency contacts or observations.
         assertThat(row).doesNotContainKeys("address", "notes", "emergencyContactName");
     }
 

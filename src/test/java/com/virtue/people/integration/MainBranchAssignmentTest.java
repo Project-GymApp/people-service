@@ -19,16 +19,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Where a person belongs, and what happens when the service that owns branches
- * cannot answer.
- *
- * <p>This is the one cross-service call this service makes, and it gates a
- * write, so it fails closed: no branch is ever recorded unvalidated. Everything
- * that does not need a branch keeps working while
- * Organization is down — that is the difference between a degraded service and a
- * stopped one.
- */
 class MainBranchAssignmentTest extends IntegrationTestBase {
 
     private static final UUID TENANT = UUID.randomUUID();
@@ -63,9 +53,6 @@ class MainBranchAssignmentTest extends IntegrationTestBase {
 
         MvcResult result = assignBranch(clientId, closed);
 
-        // A new assignment requires a branch the gym is still
-        // operating. Existing assignments to a closed branch are a different
-        // question, and they persist.
         assertThat(result.getResponse().getStatus()).isEqualTo(422);
         assertThat(read(clientId).get("mainBranchId")).isNull();
     }
@@ -122,9 +109,6 @@ class MainBranchAssignmentTest extends IntegrationTestBase {
 
         FakeOrganization.close(branch);
 
-        // Organization never touches assignments when it deactivates a branch,
-        // and this service never re-validates one. Moving people off a
-        // closed branch is a deliberate operation, not a side effect.
         assertThat(read(clientId).get("mainBranchId")).isEqualTo(branch.toString());
         assertThat(read(clientId).get("status")).isEqualTo("ACTIVE");
     }

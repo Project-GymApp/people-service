@@ -28,15 +28,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.yaml.snakeyaml.Yaml;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Personal data must not leave this service through a contract or an event.
- *
- * <p>The person in this test is given deliberately distinctive values — an
- * address, an emergency contact, an observation — so that any of them appearing
- * anywhere is unmistakable. The leak this guards against is not malice; it is
- * somebody serialising an entity because it was convenient, and a field added
- * two years later riding along.
- */
 class ContractResponseLeakTest extends IntegrationTestBase {
 
     private static final String ADDRESS = "Calle Secreta 42";
@@ -132,8 +123,6 @@ class ContractResponseLeakTest extends IntegrationTestBase {
         Map<String, Object> served = json.readValue(
                 internal(get("/internal/v1/clients/{id}/summary", clientId)), Map.class);
 
-        // The document is the contract, so it must not promise more than the
-        // service returns, nor allow less.
         assertThat(declared.keySet()).containsAll(served.keySet());
         assertThat(declared.keySet()).doesNotContain(
                 "email", "phone", "address", "documentNumber", "notes");

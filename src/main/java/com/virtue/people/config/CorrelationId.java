@@ -2,7 +2,6 @@ package com.virtue.people.config;
 
 import org.slf4j.MDC;
 
-/** Access to the correlation id for the request being served. */
 public final class CorrelationId {
 
     public static final String MDC_KEY = "correlationId";

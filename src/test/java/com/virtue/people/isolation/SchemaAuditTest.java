@@ -12,17 +12,8 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * Catches the table somebody adds later without its policy.
- *
- * <p>Such a table works perfectly in every functional test and leaks every row
- * across every gym. The only way to notice is to assert the property of the
- * schema itself, which is why table and policy live in one migration and why
- * this test exists.
- */
 class SchemaAuditTest extends IntegrationTestBase {
 
-    /** The outbox is deliberately unscoped: the relay is a system actor. */
     private static final List<String> NOT_TENANT_SCOPED = List.of("outbox", "flyway_schema_history");
 
     @Test
@@ -67,8 +58,6 @@ class SchemaAuditTest extends IntegrationTestBase {
                                 + "WHERE schemaname = 'public' AND policyname = 'tenant_isolation'");
                 ResultSet rs = s.executeQuery()) {
             while (rs.next()) {
-                // A USING-only policy passes every read test and still lets one
-                // gym plant rows in another.
                 if (rs.getString(2) == null || rs.getString(3) == null) {
                     readOnlyPolicies.add(rs.getString(1));
                 }

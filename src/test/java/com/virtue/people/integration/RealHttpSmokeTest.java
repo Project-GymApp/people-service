@@ -16,20 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * The tenant-facing surface over real HTTP, through the actual servlet
- * container.
- *
- * <p>Every other test here drives MockMvc, which is faster and enough for
- * business behaviour — but it is not a servlet container. It does not do error
- * dispatch, and that difference hid a real defect: a missing tenant header
- * answered 401 instead of 400, because {@code sendError} re-entered the security
- * chain. MockMvc reported 400 the whole time.
- *
- * <p>So this walks the front desk's actual day over the wire — register, read,
- * search, correct, assign a branch, deactivate — and checks the status codes a
- * caller really receives, not the ones a test harness synthesises.
- */
 class RealHttpSmokeTest extends IntegrationTestBase {
 
     private final UUID tenant = UUID.randomUUID();
@@ -83,8 +69,6 @@ class RealHttpSmokeTest extends IntegrationTestBase {
         assertThat(send("POST", "/api/v1/clients", body, "clients.create").statusCode())
                 .isEqualTo(201);
 
-        // Each of these is a different refusal, and each must survive the
-        // container's error handling intact.
         assertThat(send("POST", "/api/v1/clients", body, "clients.create").statusCode())
                 .as("already registered in this gym")
                 .isEqualTo(409);
@@ -113,7 +97,6 @@ class RealHttpSmokeTest extends IntegrationTestBase {
                 .header("Authorization", TestTokens.serviceBearer())
                 .GET().build(), HttpResponse.BodyHandlers.ofString());
 
-        // The defect this whole test class exists for.
         assertThat(missingHeader.statusCode()).isEqualTo(400);
         assertThat(missingHeader.body()).contains("X-Virtue-Tenant-Id");
 

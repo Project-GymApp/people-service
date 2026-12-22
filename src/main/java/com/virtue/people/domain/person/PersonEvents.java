@@ -8,15 +8,6 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
-/**
- * Publishes the facts this service owns, each attributed to whoever caused it.
- *
- * <p>Payloads carry identifiers, a display name and the names of changed fields
- * — never a document, contact detail, address, emergency contact, observation or
- * custom field value. They are built here rather than by
- * serialising an entity, because serialising an entity is exactly how personal
- * data escapes into a message nobody meant to send.
- */
 @Component
 public class PersonEvents {
 
@@ -40,7 +31,6 @@ public class PersonEvents {
                 "changedFields", changedFields));
     }
 
-    /** The client changed their own phone or email (013 FR-028): same record as staff's, actor the client. */
     public void clientUpdatedByThemself(UUID clientId) {
         outbox.append(DomainEvent.clientAction("people.client.updated", TenantContext.require(), Map.of(
                 "clientId", clientId.toString(),
@@ -71,7 +61,6 @@ public class PersonEvents {
                 "changedFields", changedFields));
     }
 
-    /** Auth consumes this to destroy the credential and revoke the sessions. */
     public void staffDeactivated(UUID staffId) {
         publish("people.staff.deactivated", Map.of("staffId", staffId.toString()));
     }
@@ -85,8 +74,6 @@ public class PersonEvents {
 
     private void publish(String eventType, Map<String, Object> payload) {
         UUID tenantId = TenantContext.require();
-        // The acting employee, or the system when there is none — provisioning
-        // creates the gym's first employee, so no staff actor exists yet.
         outbox.append(CurrentActor.staffId()
                 .map(staffId -> DomainEvent.staffAction(eventType, tenantId, staffId, payload))
                 .orElseGet(() -> DomainEvent.systemAction(eventType, tenantId, payload)));

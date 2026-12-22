@@ -14,13 +14,6 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * Establishes the tenant from the verified token, and from nowhere else: a path,
- * query or body value is caller-controlled and forgeable.
- *
- * <p>A missing or malformed claim leaves the context unset, so downstream work
- * reads nothing rather than guessing which tenant was meant.
- */
 @Component
 public class TenantAuthenticationFilter extends OncePerRequestFilter {
 

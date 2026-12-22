@@ -18,14 +18,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Registering and managing the gym's members: the highest-volume operation in
- * Virtue and the reason the product exists.
- *
- * <p>Nothing here deletes. A client who leaves is deactivated and keeps every
- * detail recorded about them, and the database withholds the
- * DELETE privilege so that stays true even if this class is wrong.
- */
 @Service
 public class ClientService {
 
@@ -44,20 +36,6 @@ public class ClientService {
         this.mainBranch = mainBranch;
     }
 
-    /**
-     * Registers a person as a client, or gives an existing person the client
-     * profile they do not have yet. A trainer who joins the gym she
-     * works in is one person with two roles, not two records.
-     *
-     * <p>The main branch must already have been validated by the caller: this
-     * runs in a transaction, and a cross-service call inside one would hold a
-     * database lock open across the network.
-     *
-     * <p>The gym's own fields are answered in the same transaction, so a
-     * registration refused for a missing required answer leaves no person, no
-     * profile and no event behind. Required fields are enforced here and not on
-     * later edits: people registered before a field became required stay valid.
-     */
     @Transactional
     public Registration register(NewClient details, UUID validatedBranchId,
             Map<String, String> customFields) {
@@ -92,7 +70,6 @@ public class ClientService {
         return new Registration(client.getId(), person.getId(), client.getRegistrationDate());
     }
 
-    /** Field answers are recorded in the same transaction, so a refused answer changes nothing. */
     @Transactional
     public void update(UUID clientId, ClientChanges changes, Map<String, String> customFields,
             String ifMatch) {
@@ -126,10 +103,6 @@ public class ClientService {
         }
     }
 
-    /**
-     * The client's own phone (013 FR-026), or their email once Auth has the new address confirmed
-     * (C36). Null leaves a value as it is. A taken email is the usual 409.
-     */
     @Transactional
     public void changeOwnContact(UUID clientId, String email, String phone) {
         Client client = require(clientId);
@@ -151,9 +124,6 @@ public class ClientService {
             return;
         }
         client.deactivate();
-        // The fate of an active membership is Membership and Billing's to decide
-        // when it exists; this service publishes the fact and touches nothing
-        // that is not its own.
         events.clientDeactivated(client.getId());
     }
 
@@ -163,7 +133,6 @@ public class ClientService {
         Client client = require(clientId);
         Person person = requirePerson(client.getUserId());
         if (!person.isActive()) {
-            // The database would refuse this at commit; refusing here says why.
             throw ApiException.ruleViolated(
                     "That person is inactive. Reactivate the person before their profile.");
         }
@@ -171,7 +140,6 @@ public class ClientService {
         events.clientUpdated(client.getId(), List.of("status"));
     }
 
-    /** The branch must already have been validated by the caller, outside any transaction. */
     @Transactional
     public void assignMainBranch(UUID clientId, UUID validatedBranchId, String ifMatch) {
         requireVersion(clientId, ifMatch);
@@ -185,12 +153,6 @@ public class ClientService {
         return ClientDetail.of(client, person, fields.valuesFor(person.getId()));
     }
 
-    /**
-     * A write that names the version it read ({@code If-Match}) goes ahead only on
-     * that version: the row is locked first, so no other write lands between the
-     * check and this one. Without {@code If-Match} the write is unconditional, as
-     * before 012.
-     */
     private void requireVersion(UUID clientId, String ifMatch) {
         if (ifMatch == null || ifMatch.isBlank()) {
             return;

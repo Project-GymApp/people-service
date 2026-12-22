@@ -15,7 +15,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
-/** The service-token refusals, then the owner step's own behaviour. */
 class OwnerCreateContractTest extends IntegrationTestBase {
 
     private static final String SCOPE = "people:owner-create";

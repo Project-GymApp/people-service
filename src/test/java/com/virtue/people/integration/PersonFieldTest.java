@@ -17,21 +17,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * A gym recording what Virtue does not ship.
- *
- * <p>The type set is fixed so that answers can be checked; the alternative is a
- * label called "data type" and a column of unvalidated free text that every
- * later report has to guess at.
- */
 class PersonFieldTest extends IntegrationTestBase {
 
-    /**
-     * A gym per test, not per class. Once one test defines a required field,
-     * every later registration in that gym correctly refuses without it — so a
-     * shared tenant would make these tests depend on each other's leftovers
-     * rather than on the behaviour they are checking.
-     */
     private final UUID tenant = UUID.randomUUID();
 
     private final ObjectMapper json = new ObjectMapper();
@@ -79,7 +66,6 @@ class PersonFieldTest extends IntegrationTestBase {
     void choiceFieldNeedsChoices() throws Exception {
         MvcResult result = defineField("empty_choice_" + suffix(), "SINGLE_CHOICE", null);
 
-        // It could never be answered, so it should never exist.
         assertThat(result.getResponse().getStatus()).isEqualTo(422);
     }
 
@@ -105,8 +91,6 @@ class PersonFieldTest extends IntegrationTestBase {
 
         assertThat(registerWith(email, Map.of()).getResponse().getStatus()).isEqualTo(422);
 
-        // Had the person or the client profile survived the refusal, the
-        // corrected attempt would be answered "already registered".
         assertThat(registerWith(email, Map.of(name, "none")).getResponse().getStatus())
                 .isEqualTo(201);
     }
@@ -134,7 +118,6 @@ class PersonFieldTest extends IntegrationTestBase {
         UUID clientId = clientIdOf(userIdOf(registerWith(Map.of())));
         String read = etagOf(clientId);
 
-        // Someone else answers a field: the version moves even though no column of the client did.
         assertThat(patchClient(clientId, null, "{\"customFields\":{\"" + name + "\":\"12\"}}")
                 .getResponse().getStatus()).isEqualTo(200);
 
@@ -197,9 +180,6 @@ class PersonFieldTest extends IntegrationTestBase {
         UUID fieldId = fieldIdOf(defineField(name, "TEXT", null));
         makeRequired(fieldId);
 
-        // Still readable, and still editable: a gym deciding today that it wants
-        // everyone's blood type has not invalidated everyone who joined before
-        // it thought to ask.
         MvcResult read = mockMvc.perform(get("/api/v1/people/{id}", userId)
                 .header("Authorization", bearer("users.read"))).andReturn();
         assertThat(read.getResponse().getStatus()).isEqualTo(200);
@@ -259,7 +239,6 @@ class PersonFieldTest extends IntegrationTestBase {
         mockMvc.perform(post("/api/v1/person-fields/{id}/deactivate", fieldId)
                 .header("Authorization", bearer("user_fields.write"))).andReturn();
 
-        // The answers are the gym's data, not the field's.
         assertThat(customFields(userId)).containsEntry(name, "recorded");
     }
 

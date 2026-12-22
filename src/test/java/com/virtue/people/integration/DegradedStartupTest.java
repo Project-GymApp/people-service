@@ -23,18 +23,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * The service runs with nothing else running.
- *
- * <p>A service that needs its neighbours alive to start has a boot ordering, and
- * a platform with a boot ordering has no independent deployability — which is
- * the only benefit of microservices that is actually paid for by their cost.
- *
- * <p>Note what is already true of this entire suite: there is no Auth, no
- * Membership and Billing, no Audit and no message broker anywhere in it, and
- * every other test passes regardless. This one makes that explicit and adds the
- * last dependency — Organization — to the list of things that can be absent.
- */
 class DegradedStartupTest extends IntegrationTestBase {
 
     private final UUID tenant = UUID.randomUUID();
@@ -79,9 +67,6 @@ class DegradedStartupTest extends IntegrationTestBase {
     void onlyBranchWorkDegrades() throws Exception {
         FakeOrganization.stop();
 
-        // Register, read, search, deactivate, define a field, create a job title,
-        // hire, and answer an internal contract — none of it needs another
-        // service to be alive.
         UUID clientId = registerClient();
         assertThat(status(get("/api/v1/clients/{id}", clientId), "clients.read")).isEqualTo(200);
         assertThat(status(get("/api/v1/clients"), "clients.read")).isEqualTo(200);
@@ -99,8 +84,6 @@ class DegradedStartupTest extends IntegrationTestBase {
                 .andReturn();
         assertThat(resolved.getResponse().getStatus()).isEqualTo(200);
 
-        // The one thing that does degrade, and it fails closed rather than
-        // recording something unverified.
         MvcResult branch = mockMvc.perform(put("/api/v1/clients/{id}/main-branch", clientId)
                         .header("Authorization", bearer("clients.update"))
                         .contentType(MediaType.APPLICATION_JSON)

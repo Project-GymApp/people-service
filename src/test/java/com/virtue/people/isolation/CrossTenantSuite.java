@@ -24,21 +24,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Authenticated as gym A, attempt every operation this service
- * offers against gym B's identifiers, and require every attempt to fail.
- *
- * <h2>It grows with the surface</h2>
- * Each tenant-facing operation is appended to {@link #operations()} as it is
- * built. Auditing isolation once at the end would mean finding a leak after
- * everything already depends on the shape that caused it.
- *
- * <h2>Why 404 and never 403</h2>
- * A {@code 403} tells the caller the record exists and belongs to someone else,
- * which is itself a cross-tenant disclosure. Under
- * row-level security the application usually cannot tell the difference either:
- * the row is simply not there, which is the mechanism working as intended.
- */
 class CrossTenantSuite extends IntegrationTestBase {
 
     private static UUID gymA;
@@ -88,21 +73,14 @@ class CrossTenantSuite extends IntegrationTestBase {
         return "Bearer " + TestTokens.forStaff(tenantId, UUID.randomUUID(), permissions);
     }
 
-    /**
-     * Every operation that names a record, paired with an identifier belonging
-     * to the other gym. One entry per operation the service exposes.
-     */
     private List<Attempt> operations() {
         List<Attempt> attempts = new ArrayList<>();
 
-        // The active-employee check, asked about gym B's employee while naming gym A.
         attempts.add(new Attempt("C4 confirm employee active",
                 MockMvcRequestBuilders.get("/internal/v1/staff/{id}/active", ownerOfB.staffId())
                         .header("Authorization", TestTokens.serviceBearer())
                         .header(InternalTenantFilter.TENANT_HEADER, gymA.toString())));
 
-        // Every client operation, against gym B's client while holding a
-        // session for gym A.
         attempts.add(new Attempt("read a client",
                 MockMvcRequestBuilders.get("/api/v1/clients/{id}", clientOfB)
                         .header("Authorization", tokenFor(gymA, "clients.read"))));
@@ -123,7 +101,6 @@ class CrossTenantSuite extends IntegrationTestBase {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"branchId\":\"" + FakeOrganization.active() + "\"}")));
 
-        // Employees and job titles.
         attempts.add(new Attempt("read an employee",
                 MockMvcRequestBuilders.get("/api/v1/staff/{id}", ownerOfB.staffId())
                         .header("Authorization", tokenFor(gymA, "staff.read"))));
@@ -144,8 +121,6 @@ class CrossTenantSuite extends IntegrationTestBase {
                 MockMvcRequestBuilders.post("/api/v1/people/{id}/deactivate", ownerOfB.userId())
                         .header("Authorization", tokenFor(gymA, "users.update"))));
 
-        // The remaining internal endpoints, asked with gym A's tenant about
-        // gym B's records.
         attempts.add(new Attempt("C2 client summary",
                 MockMvcRequestBuilders.get("/internal/v1/clients/{id}/summary", clientOfB)
                         .header("Authorization", TestTokens.serviceBearer())
@@ -155,7 +130,6 @@ class CrossTenantSuite extends IntegrationTestBase {
                         .header("Authorization", TestTokens.serviceBearer())
                         .header(InternalTenantFilter.TENANT_HEADER, gymA.toString())));
 
-        // The branch filter and the bulk move, aimed at gym B's people.
         attempts.add(new Attempt("move another gym's client",
                 MockMvcRequestBuilders.post("/api/v1/people/main-branch/move")
                         .header("Authorization", tokenFor(gymA, "clients.update", "staff.update"))
@@ -163,7 +137,6 @@ class CrossTenantSuite extends IntegrationTestBase {
                         .content("{\"targetBranchId\":\"" + FakeOrganization.active()
                                 + "\",\"clientIds\":[\"" + clientOfB + "\"]}")));
 
-        // The gym's own fields.
         attempts.add(new Attempt("deactivate another gym's field",
                 MockMvcRequestBuilders.post("/api/v1/person-fields/{id}/deactivate",
                                 UUID.randomUUID())
@@ -187,8 +160,6 @@ class CrossTenantSuite extends IntegrationTestBase {
     @Test
     @DisplayName("the same operation succeeds for the gym that owns the record")
     void theControlCase() throws Exception {
-        // Without this, a suite of 404s would pass just as well against a
-        // service that answers 404 to everything.
         MvcResult result = mockMvc.perform(
                         MockMvcRequestBuilders.get("/internal/v1/staff/{id}/active",
                                         ownerOfB.staffId())

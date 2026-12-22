@@ -6,10 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
-/**
- * Appends an event inside the transaction making the business change, so the two
- * commit together and publishing afterwards cannot fail the operation.
- */
 @Component
 public class OutboxWriter {
 
@@ -22,8 +18,6 @@ public class OutboxWriter {
     }
 
     public void append(DomainEvent event) {
-        // Absent values are JSON null, never "": the envelope every consumer reads.
-        // Map.of cannot hold a null, hence the explicit map.
         Map<String, Object> envelope = new LinkedHashMap<>();
         envelope.put("eventId", event.eventId().toString());
         envelope.put("eventType", event.eventType());
@@ -43,7 +37,6 @@ public class OutboxWriter {
         try {
             return objectMapper.writeValueAsString(envelope);
         } catch (JacksonException e) {
-            // Fail the business transaction rather than lose an auditable action.
             throw new IllegalStateException("Could not serialise event " + envelope.get("eventType"), e);
         }
     }

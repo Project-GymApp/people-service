@@ -33,14 +33,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * The gym's members.
- *
- * <p>Every operation checks its own permission here, on this service's own
- * authority, having verified the token locally. No edge or gateway is trusted to
- * have checked first, and there is no delete anywhere
- * on this surface.
- */
 @RestController
 @RequestMapping("/api/v1/clients")
 public class ClientController {
@@ -60,8 +52,6 @@ public class ClientController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('clients.create')")
     public Registration register(@Valid @RequestBody RegisterClientRequest request) {
-        // Validated before the transaction opens: a cross-service call inside one
-        // would hold a database lock open across the network.
         UUID branchId = mainBranch.validate(request.mainBranchId());
 
         Registration registration = clients.register(new NewClient(request.documentType(), request.documentNumber(),
@@ -90,11 +80,6 @@ public class ClientController {
                 : Page.of(found.items(), PageRequest.encode(found.nextAfter()));
     }
 
-    /**
-     * The record with its version as an {@code ETag} (012): a write that sends it
-     * back as {@code If-Match} is refused with 412 when someone else changed the
-     * record since, instead of overwriting their change.
-     */
     @GetMapping("/{clientId}")
     @PreAuthorize("hasAuthority('clients.read')")
     public ResponseEntity<ClientDetail> find(@PathVariable UUID clientId) {
@@ -114,7 +99,6 @@ public class ClientController {
         return versioned(clientId);
     }
 
-    /** Deactivation, never deletion: the gym's history of a member is the point. */
     @PostMapping("/{clientId}/deactivate")
     @PreAuthorize("hasAuthority('clients.update')")
     public ResponseEntity<ClientDetail> deactivate(@PathVariable UUID clientId,
@@ -161,7 +145,6 @@ public class ClientController {
             String emergencyContactName,
             String emergencyContactPhone,
             String notes,
-            /* What the gym asks that Virtue does not ship. */
             java.util.Map<String, String> customFields) {
     }
 

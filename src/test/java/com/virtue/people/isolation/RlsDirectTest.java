@@ -11,17 +11,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * Proves the isolation mechanism is the <em>database</em>, not the application.
- *
- * <p>Every query here is issued over a raw JDBC connection as the restricted
- * application role, bypassing Spring, the repositories and the tenant-scoped
- * datasource entirely. If isolation depended on application code, these tests
- * would return data. They must return nothing.
- *
- * <p>This matters more here than it does in Organization: these six tables
- * hold the platform's personal data.
- */
 class RlsDirectTest extends IntegrationTestBase {
 
     private static final String[] TENANT_SCOPED_TABLES = {
@@ -42,7 +31,6 @@ class RlsDirectTest extends IntegrationTestBase {
             for (String table : TENANT_SCOPED_TABLES) {
                 try (ResultSet rs = statement.executeQuery("SELECT count(*) FROM " + table)) {
                     rs.next();
-                    // Fails closed. An empty result is safe; the whole table is not.
                     assertThat(rs.getInt(1))
                             .as("%s read with no tenant context", table)
                             .isZero();
@@ -75,10 +63,6 @@ class RlsDirectTest extends IntegrationTestBase {
     @Test
     @DisplayName("a blank tenant setting reads as empty rather than failing")
     void blankTenantSettingIsTolerated() throws SQLException {
-        // PostgreSQL reverts a SET LOCAL custom setting to '' rather than null,
-        // and a pooled connection carries that into whatever borrows it next.
-        // Without NULLIF in the policy this raises "invalid input syntax for
-        // type uuid" and an unscoped read becomes a confusing 500.
         try (Connection connection = appConnection(); Statement statement = connection.createStatement()) {
             statement.execute("SELECT set_config('virtue.tenant_id', '', false)");
             try (ResultSet rs = statement.executeQuery("SELECT count(*) FROM users")) {

@@ -11,21 +11,6 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * A person and their profiles leave together, as a rule rather than as a
- * database constraint.
- *
- * <p>Deactivating a person deactivates both profiles, and no profile may be
- * active under an inactive person. The database holds the same
- * invariant in a deferred constraint trigger, but that is the backstop for the
- * path nobody remembered — the rule itself lives here, where it can explain
- * itself and publish what it did.
- *
- * <h2>Why reactivation cascades to nothing</h2>
- * A person who returns as a member must not silently regain employment, and with
- * it access to Virtue. Each profile is reactivated deliberately,
- * by someone who meant to.
- */
 @Service
 public class PersonStatusService {
 
@@ -50,10 +35,6 @@ public class PersonStatusService {
             return;
         }
 
-        // Both profiles first, then the person: the deferred trigger checks at
-        // commit, so the order is a matter of reading well rather than of
-        // passing. Each deactivation is published, because Auth learns that
-        // someone lost access from the employee event and nowhere else.
         Optional<Client> clientProfile = clients.findByUserIdAndTenantId(userId, tenantId);
         clientProfile.filter(Client::isActive).ifPresent(client -> {
             client.deactivate();
@@ -69,7 +50,6 @@ public class PersonStatusService {
         person.deactivate();
     }
 
-    /** The person only. Their profiles stay as they were. */
     @Transactional
     public void activate(UUID userId) {
         Person person = require(userId, TenantContext.require());

@@ -15,7 +15,6 @@ public interface PositionRepository extends JpaRepository<Position, UUID> {
 
     List<Position> findByTenantIdAndStatusOrderByNameAsc(UUID tenantId, ActivationStatus status);
 
-    /** Case-insensitive, matching the unique index that enforces it. */
     @Query("select p from Position p where p.tenantId = :tenantId and lower(p.name) = lower(:name)")
     Optional<Position> findByTenantAndName(UUID tenantId, String name);
 }

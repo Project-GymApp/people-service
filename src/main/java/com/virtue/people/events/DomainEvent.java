@@ -4,13 +4,6 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * The envelope every Virtue service shares.
- *
- * @param eventId the idempotency key consumers deduplicate on
- * @param occurredAt when the action happened; asynchronous delivery makes
- *     receipt time meaningless for an audit trail
- */
 public record DomainEvent(
         UUID eventId,
         String eventType,

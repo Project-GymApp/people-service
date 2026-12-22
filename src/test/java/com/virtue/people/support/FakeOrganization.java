@@ -14,19 +14,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * A stand-in for the Organization Service's branch read.
- *
- * <p>A real HTTP server on a random port rather than a mocked bean: replacing
- * the client with a mock would create a second Spring context, and the operator
- * port can only be bound once — but more importantly it would stop testing the
- * thing that actually breaks, which is what this service does when the network
- * answer is slow, absent or unexpected.
- *
- * <p>Tests drive it with {@link #active}, {@link #inactive}, {@link #unknown}
- * and {@link #stop()}; {@code stop()} is how "Organization is down" is
- * expressed, and nothing else about the gym should care.
- */
 public final class FakeOrganization {
 
     private static final Map<UUID, String> BRANCHES = new ConcurrentHashMap<>();
@@ -52,21 +39,18 @@ public final class FakeOrganization {
         }
     }
 
-    /** A branch this gym is operating. */
     public static UUID active() {
         UUID id = UUID.randomUUID();
         BRANCHES.put(id, "ACTIVE");
         return id;
     }
 
-    /** A branch the gym has closed. Assignments to it must be refused. */
     public static UUID inactive() {
         UUID id = UUID.randomUUID();
         BRANCHES.put(id, "INACTIVE");
         return id;
     }
 
-    /** Never answered: not this gym's branch, or not a branch at all. */
     public static UUID unknown() {
         return UUID.randomUUID();
     }
@@ -75,7 +59,6 @@ public final class FakeOrganization {
         BRANCHES.put(branchId, "INACTIVE");
     }
 
-    /** Organization becomes unreachable, as it would during its own deploy. */
     public static synchronized void stop() {
         if (server != null) {
             server.stop(0);
@@ -112,8 +95,6 @@ public final class FakeOrganization {
     }
 
     private static void handle(HttpExchange exchange) throws IOException {
-        // The caller's forwarded staff session and nothing else, as the real
-        // Organization takes.
         if (!isStaffSession(exchange.getRequestHeaders().getFirst("Authorization"))) {
             exchange.sendResponseHeaders(401, -1);
             exchange.close();
@@ -126,7 +107,6 @@ public final class FakeOrganization {
         try {
             status = BRANCHES.get(UUID.fromString(id));
         } catch (IllegalArgumentException ignored) {
-            // A malformed id is simply not a branch.
         }
 
         byte[] body;

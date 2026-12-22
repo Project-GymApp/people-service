@@ -6,14 +6,6 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * The read side other services see: employee facts, narrowed to what a contract
- * is allowed to carry.
- *
- * <p>It exists so no controller reaches into storage itself. A controller that
- * queries repositories ends up holding the rule about what a caller may see,
- * which is the rule leaving the service that owns it.
- */
 @Service
 public class StaffDirectory {
 
@@ -23,10 +15,6 @@ public class StaffDirectory {
         this.staff = staff;
     }
 
-    /**
-     * An employee of another gym is reported exactly as one that
-     * does not exist: a 403 would itself confirm the identifier is real.
-     */
     @Transactional(readOnly = true)
     public ActiveEmployee confirmActive(UUID staffId) {
         Staff profile = staff.findByIdAndTenantId(staffId, TenantContext.require())

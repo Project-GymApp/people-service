@@ -13,15 +13,6 @@ import java.util.Locale;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * This service owns who a person <em>is</em>, never how they prove it.
- *
- * <p>The source ERD put {@code password_hash} and {@code last_login_at} on every
- * person row — including gym clients, who cannot sign in at all — inside what is
- * now the highest-volume, widest-surface service in the platform. All of it
- * lives in Auth. This test is what stops a future migration quietly putting it
- * back.
- */
 class NoCredentialMaterialTest extends IntegrationTestBase {
 
     private static final List<String> CREDENTIAL_VOCABULARY = List.of(

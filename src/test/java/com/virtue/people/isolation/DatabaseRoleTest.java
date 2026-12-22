@@ -11,14 +11,6 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * Asserts the application role is powerless in the two ways that matter.
- *
- * <p>Granting {@code BYPASSRLS} to it removes every isolation guarantee in this
- * service and breaks no functional test — nothing else in the build would
- * notice. Granting {@code DELETE} would make "nothing is ever deleted" a
- * convention rather than a property of the database.
- */
 class DatabaseRoleTest extends IntegrationTestBase {
 
     private static final List<String> BUSINESS_TABLES = List.of(
@@ -72,8 +64,6 @@ class DatabaseRoleTest extends IntegrationTestBase {
             s.setString(1, APP_ROLE);
             try (ResultSet rs = s.executeQuery()) {
                 rs.next();
-                // FORCE covers ownership, but defence in depth: an owner can
-                // alter its own policies.
                 assertThat(rs.getInt(1)).isZero();
             }
         }

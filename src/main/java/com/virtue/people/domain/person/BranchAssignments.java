@@ -18,24 +18,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * The cleanup after a branch closes: who is still assigned to the branch we just
- * closed, and how a gym moves them somewhere else without editing hundreds of
- * records one at a time.
- *
- * <p>Organization guarantees that closing a branch never touches the assignments naming
- * it, and this service never re-validates one. That is deliberate — nothing
- * should rewrite a person's record as a side effect — but it leaves the gym with
- * work to do, and this is the tool for it.
- */
 @Service
 public class BranchAssignments {
 
-    /**
-     * The same cap as the batch person lookup, so the platform has one number rather than
-     * two. At a few thousand people per gym the move is a short transaction well
-     * inside it.
-     */
     public static final int MAX_MOVED = 500;
 
     private final ClientRepository clients;
@@ -51,10 +36,6 @@ public class BranchAssignments {
         this.events = events;
     }
 
-    /**
-     * Who is assigned to a branch — including an inactive one, which is the
-     * whole point of the screen this serves.
-     */
     @Transactional(readOnly = true)
     public List<Assignment> assignedTo(UUID branchId, ProfileType profileType,
             ActivationStatus status) {
@@ -86,17 +67,6 @@ public class BranchAssignments {
                 .toList();
     }
 
-    /**
-     * Moves a selection to a branch already confirmed active by the caller.
-     *
-     * <p>Atomic: every selected person moves or none does. That is what makes the
-     * operation safe to retry after a timeout — a partial application would leave
-     * the gym unable to tell what still needed doing.
-     *
-     * <p>Anyone already on the target is left alone and produces no event; an
-     * inactive profile moves as readily as an active one, because otherwise
-     * inactive people would be stranded on a closed branch for good.
-     */
     @Transactional
     public MoveResult move(UUID targetBranchId, List<UUID> clientIds, List<UUID> staffIds) {
         UUID tenantId = TenantContext.require();
@@ -117,9 +87,6 @@ public class BranchAssignments {
                 ? List.of()
                 : staff.findByTenantIdAndIdIn(tenantId, staffIds);
 
-        // Naming someone this gym cannot see stops the whole operation. Moving
-        // the rest regardless would leave the caller to work out which of their
-        // selection took effect.
         requireAllFound(clientIds, selectedClients.stream().map(Client::getId).toList(), "client");
         requireAllFound(staffIds, selectedStaff.stream().map(Staff::getId).toList(), "employee");
 
@@ -156,8 +123,6 @@ public class BranchAssignments {
         }
         List<UUID> missing = asked.stream().filter(id -> !found.contains(id)).toList();
         if (!missing.isEmpty()) {
-            // Not found, never forbidden: a record belonging to another gym must
-            // be indistinguishable from one that does not exist.
             throw ApiException.notFound("The " + what + " " + missing.getFirst());
         }
     }

@@ -12,17 +12,6 @@ import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/**
- * A field the gym adds to the person record — a blood type, a referral source, a
- * locker number.
- *
- * <p>The point is that a gym can record what it needs without a product change
- * or a migration per gym (Virtue document section 07, p41). The type set is
- * fixed and small so that a value can actually be validated; without it "data
- * type" is a label and every answer is unchecked free text.
- *
- * <p>Mapped to {@code user_fields}, the ERD's name.
- */
 @Entity
 @Table(name = "user_fields")
 public class PersonField {
@@ -33,7 +22,6 @@ public class PersonField {
     @Column(name = "tenant_id", nullable = false)
     private UUID tenantId;
 
-    /** The stable handle a form binds to; the label is what people read. */
     @Column(nullable = false)
     private String name;
 
@@ -92,11 +80,6 @@ public class PersonField {
         return field;
     }
 
-    /**
-     * The internal name and the type never change: both are what recorded values
-     * were validated against, and changing either would reinterpret answers
-     * people already gave.
-     */
     public void update(String label, Boolean required, Boolean visible, Boolean editable,
             Integer displayOrder) {
         if (label != null) {
@@ -117,7 +100,6 @@ public class PersonField {
         touch();
     }
 
-    /** Values already recorded survive: they are the gym's data, not the field's. */
     public void deactivate() {
         this.status = ActivationStatus.INACTIVE;
         touch();

@@ -6,18 +6,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
-/**
- * Who is performing the operation, for the activity trail.
- *
- * <p>Every relevant administrative action must be attributable to a tenant and
- * an actor, and the actor is the employee named by the
- * verified token — never a value the caller supplies in a body, which would make
- * the audit trail forgeable by the person it is meant to hold to account.
- *
- * <p>Empty for operator work, which has no staff actor: the gym's first employee
- * is what provisioning is creating. Those events are attributed to the system
- * instead.
- */
 public final class CurrentActor {
 
     private CurrentActor() {
@@ -27,7 +15,6 @@ public final class CurrentActor {
         return claim(TokenClaims.STAFF);
     }
 
-    /** The client a client session names (013); empty for any other caller. */
     public static Optional<UUID> clientId() {
         return claim(TokenClaims.CLIENT);
     }

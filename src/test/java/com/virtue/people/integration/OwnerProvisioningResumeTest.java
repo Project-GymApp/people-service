@@ -26,15 +26,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Provisioning is a sequence of idempotent steps, not a transaction across
- * services. There is no rollback and no compensating saga: an interrupted
- * sequence leaves an unusable tenant, and a retry resumes from wherever it
- * stopped.
- *
- * <p>The interruptions here are simulated by leaving the world in each state a
- * crash could leave it in, then calling the operation again.
- */
 class OwnerProvisioningResumeTest extends IntegrationTestBase {
 
     @Autowired
@@ -118,8 +109,6 @@ class OwnerProvisioningResumeTest extends IntegrationTestBase {
                     result.get();
                     succeeded++;
                 } catch (Exception e) {
-                    // One attempt losing the race to the unique index is the
-                    // correct outcome; what matters is what the gym is left with.
                 }
             }
             assertThat(succeeded).isPositive();

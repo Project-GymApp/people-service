@@ -13,15 +13,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
-/**
- * The operator surface is a different door, not a more privileged version of the
- * staff one.
- *
- * <p>Separate ports rather than a path prefix, so one misconfigured route cannot
- * put the creation of a gym's first employee on the internet — and so "not
- * publicly exposed" is something infrastructure enforces rather than something
- * configuration promises.
- */
 class OperatorPortIsolationTest extends IntegrationTestBase {
 
     private final HttpClient http = HttpClient.newHttpClient();
@@ -42,8 +33,6 @@ class OperatorPortIsolationTest extends IntegrationTestBase {
                 .header("X-Operator-Credential", OPERATOR_CREDENTIAL)
                 .POST(HttpRequest.BodyPublishers.ofString("{}")));
 
-        // Denied outright, even carrying both credentials: the route does not
-        // exist on this port.
         assertThat(response.statusCode()).isIn(401, 403, 404);
     }
 
@@ -86,8 +75,6 @@ class OperatorPortIsolationTest extends IntegrationTestBase {
                 .header("X-Operator-Credential", OPERATOR_CREDENTIAL)
                 .GET());
 
-        // The operator credential authenticates provisioning, not reads of
-        // people. Each surface answers for itself.
         assertThat(response.statusCode()).isNotEqualTo(200);
     }
 

@@ -12,7 +12,6 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Reads a person together with whichever profiles they hold. */
 @Service
 public class PersonViewService {
 

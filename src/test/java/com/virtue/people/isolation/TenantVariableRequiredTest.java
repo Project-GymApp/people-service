@@ -14,21 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Proves the tenant scope reaches the database session because the datasource
- * puts it there, not because a caller remembered to.
- *
- * <p>The tests set the context and then open a transaction, mirroring
- * production: the tenant is read from the verified token before a controller is
- * reached, and the transaction begins inside the service method. Annotating the
- * class {@code @Transactional} would begin the transaction before the test body
- * could establish anything and exercise an ordering that never happens at
- * runtime.
- *
- * <p>When the ordering is violated anyway, the scope is simply absent and reads
- * return nothing. That is the fail-closed direction: the mistake yields no data
- * rather than everyone's.
- */
 class TenantVariableRequiredTest extends IntegrationTestBase {
 
     @Autowired
@@ -67,7 +52,6 @@ class TenantVariableRequiredTest extends IntegrationTestBase {
         TenantContext.set(IsolationFixtures.TENANT_A);
 
         Number visible = transactions.execute(status -> (Number) entityManager
-                // No WHERE clause anywhere: the policy is what limits this.
                 .createNativeQuery("SELECT count(*) FROM users")
                 .getSingleResult());
         Number ofThisGym = transactions.execute(status -> (Number) entityManager
@@ -83,9 +67,6 @@ class TenantVariableRequiredTest extends IntegrationTestBase {
     void withoutTenantContextNothingIsReadable() {
         TenantContext.clear();
 
-        // Either unset, or reverted to blank by a previous transaction on this
-        // pooled connection. Both mean "no tenant", and NULLIF in the policy
-        // makes them behave identically.
         Object setting = transactions.execute(status -> entityManager
                 .createNativeQuery("SELECT current_setting('virtue.tenant_id', true)")
                 .getSingleResult());
@@ -108,8 +89,6 @@ class TenantVariableRequiredTest extends IntegrationTestBase {
                 .getSingleResult());
         assertThat(first).isEqualTo(IsolationFixtures.TENANT_A.toString());
 
-        // A different gym on the same pooled connection. SET LOCAL bound the
-        // previous value to its own transaction, so nothing carries over.
         TenantContext.set(IsolationFixtures.TENANT_B);
         Object second = transactions.execute(status -> entityManager
                 .createNativeQuery("SELECT current_setting('virtue.tenant_id', true)")

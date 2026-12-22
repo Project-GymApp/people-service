@@ -14,14 +14,6 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Finding a member again: by name at the front desk, by document when they have
- * forgotten it, by branch when a location closes.
- *
- * <p>Always bounded and paged. An unbounded list over a gym's whole
- * membership is both a denial-of-service surface and a bulk personal-data
- * surface, and no source asks for one.
- */
 @Service
 public class ClientSearchService {
 
@@ -37,8 +29,6 @@ public class ClientSearchService {
     public Found search(Filters filters, UUID after, int limit) {
         UUID tenantId = TenantContext.require();
 
-        // One row more than asked for, so the cursor can be set without a second
-        // count query that would disagree with this one under concurrent writes.
         List<Client> found = clients.search(tenantId, filters.status(), filters.branchId(),
                 filters.document(), lower(filters.email()), prefix(filters.name()),
                 after, Limit.of(limit + 1));
@@ -61,26 +51,18 @@ public class ClientSearchService {
         return value == null || value.isBlank() ? null : value.trim().toLowerCase(Locale.ROOT);
     }
 
-    /** Matching is by prefix: "ana" finds Ana Ruiz, and the index can serve it. */
     private static String prefix(String name) {
         String normalised = lower(name);
         return normalised == null ? null : normalised + "%";
     }
 
-    /** Every filter optional; null means "do not narrow by this". */
     public record Filters(String name, String document, String email, ActivationStatus status,
             UUID branchId) {
     }
 
-    /** {@code nextAfter} is null on the last page. */
     public record Found(List<ClientSummary> items, UUID nextAfter) {
     }
 
-    /**
-     * What a list row shows. Enough to recognise someone and call them; not their
-     * address, emergency contact, observations or custom fields, none of which
-     * belong in a screen showing hundreds of people at once.
-     */
     public record ClientSummary(UUID clientId, UUID userId, String displayName, String documentNumber,
             String email, String phone, ActivationStatus status, UUID mainBranchId) {
 

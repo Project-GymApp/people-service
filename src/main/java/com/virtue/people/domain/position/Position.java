@@ -10,13 +10,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * A job title: trainer, receptionist, administrator.
- *
- * <p>It names an organizational function and grants nothing. Changing an
- * employee's job title changes nothing about what they may do in Virtue, because
- * authorization is roles and permissions and those belong to the Auth Service.
- */
 @Entity
 @Table(name = "positions")
 public class Position {
@@ -74,7 +67,6 @@ public class Position {
         touch();
     }
 
-    /** Employees already holding it keep it; only new assignments are refused. */
     public void deactivate() {
         this.status = ActivationStatus.INACTIVE;
         touch();

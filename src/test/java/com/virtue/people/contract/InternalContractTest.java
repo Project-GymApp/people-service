@@ -24,13 +24,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Login resolution and the person summaries, exercised as their consumers will call them.
- *
- * <p>These are what make Auth, Membership and Billing, and Reporting buildable.
- * Each is read-only, private-network only, and names its tenant explicitly
- * because none of its callers has a session to forward.
- */
 class InternalContractTest extends IntegrationTestBase {
 
     private static UUID tenantId;
@@ -98,7 +91,6 @@ class InternalContractTest extends IntegrationTestBase {
                 emailOf(UUID.fromString((String) client.get("userId"))));
 
         assertThat(identity.get("found")).isEqualTo(true);
-        // A null staffId and a client profile: Auth may let them in as a client only (013).
         assertThat(identity.get("staffId")).isNull();
         assertThat(identity.get("clientId")).isEqualTo(clientId.toString());
         assertThat(identity.get("clientStatus")).isEqualTo("ACTIVE");
@@ -161,7 +153,6 @@ class InternalContractTest extends IntegrationTestBase {
                 .getResponse().getContentAsString();
 
         assertThat(client).contains("displayName", "ACTIVE");
-        // Enrolling someone does not require their address or their notes.
         assertThat(client).doesNotContain("Calle 1", "Bruno", "Prefers mornings", "DOC-");
     }
 
@@ -190,7 +181,6 @@ class InternalContractTest extends IntegrationTestBase {
                                 .content(body))
                 .getResponse().getContentAsString(), Map.class);
 
-        // A report naming a record this gym cannot see has a gap, not a failure.
         assertThat((List<?>) answer.get("clients")).hasSize(1);
         assertThat((List<?>) answer.get("staff")).hasSize(1);
     }

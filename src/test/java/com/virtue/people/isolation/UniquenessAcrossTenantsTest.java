@@ -12,17 +12,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * The test that catches a unique index which forgot its {@code tenant_id}.
- *
- * <p>A unique index is checked against <em>every</em> row in the table,
- * including rows the current tenant's policy hides. So this is the one place
- * row-level security does not protect the service by itself: a global index on
- * {@code lower(email)} would refuse a registration in gym B because gym A
- * already holds that address — the refusal disclosing a person in another gym.
- *
- * <p>No single-tenant fixture would ever notice. This one would.
- */
 class UniquenessAcrossTenantsTest extends IntegrationTestBase {
 
     @Test
@@ -66,9 +55,6 @@ class UniquenessAcrossTenantsTest extends IntegrationTestBase {
             IsolationFixtures.person(owner, IsolationFixtures.TENANT_A, email,
                     "DOC-" + UUID.randomUUID(), "Ana", "Ruiz");
 
-            // Email is the sign-in identifier. Two people
-            // differing only in case would be an account-confusion defect in the
-            // one field the platform authenticates against.
             assertThatThrownBy(() -> IsolationFixtures.person(owner, IsolationFixtures.TENANT_A,
                     email.toLowerCase(), "DOC-" + UUID.randomUUID(), "Ana", "Gomez"))
                     .isInstanceOf(SQLException.class);
@@ -79,9 +65,6 @@ class UniquenessAcrossTenantsTest extends IntegrationTestBase {
     @DisplayName("people with no email do not collide with each other")
     void peopleWithoutEmailDoNotCollide() throws SQLException {
         try (Connection owner = ownerConnection()) {
-            // Without the partial predicate on the index, the second of these
-            // fails — and a gym that records walk-ins without email addresses
-            // could register exactly one of them.
             insertWithoutEmailOrDocument(owner, "Sin", "Correo");
             insertWithoutEmailOrDocument(owner, "Otro", "Anonimo");
         }

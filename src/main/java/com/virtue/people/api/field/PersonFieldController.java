@@ -22,13 +22,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * The fields a gym adds to the person record.
- *
- * <p>Values are written through the person, not here — this surface defines what
- * may be asked, and {@code /api/v1/clients} and {@code /api/v1/people} carry the
- * answers.
- */
 @RestController
 @RequestMapping("/api/v1/person-fields")
 public class PersonFieldController {
@@ -64,7 +57,6 @@ public class PersonFieldController {
                 request.visible(), request.editable(), request.displayOrder()));
     }
 
-    /** Answers already recorded survive: they are the gym's data, not the field's. */
     @PostMapping("/{fieldId}/deactivate")
     @PreAuthorize("hasAuthority('user_fields.write')")
     public FieldResponse deactivate(@PathVariable UUID fieldId) {
@@ -84,7 +76,6 @@ public class PersonFieldController {
     }
 
     public record DefineFieldRequest(
-            /* The stable handle a form binds to, so it is constrained. */
             @NotBlank @Pattern(regexp = "[a-zA-Z][a-zA-Z0-9_]{0,59}",
                     message = "must start with a letter and use letters, digits or underscores")
             String name,

@@ -22,12 +22,6 @@ public interface StaffRepository extends JpaRepository<Staff, UUID> {
 
     boolean existsByTenantIdAndPositionId(UUID tenantId, UUID positionId);
 
-    /**
-     * The gym's employees, filtered and paged by id after a cursor: the same
-     * shape as the client search, for the same reasons (see ClientRepository).
-     * The caller lowercases and builds the name prefix; null means "do not
-     * filter by this".
-     */
     @Query("""
             select s from Staff s join Person p on p.id = s.userId
             where s.tenantId = :tenantId

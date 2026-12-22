@@ -15,7 +15,6 @@ public interface ClientRepository extends JpaRepository<Client, UUID> {
 
     Optional<Client> findByIdAndTenantId(UUID id, UUID tenantId);
 
-    /** Holds the row until the transaction ends: a version check and its write as one. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Client c where c.id = :id and c.tenantId = :tenantId")
     Optional<Client> lockByIdAndTenantId(UUID id, UUID tenantId);
@@ -28,26 +27,6 @@ public interface ClientRepository extends JpaRepository<Client, UUID> {
 
     List<Client> findByTenantIdAndIdIn(UUID tenantId, List<UUID> ids);
 
-    /**
-     * The gym's client list, filtered and paged.
-     *
-     * <p>Every filter is optional and null means "do not filter by this". The
-     * query joins the person because a receptionist searches by who someone is —
-     * name, document, email — not by the profile row.
-     *
-     * <p>No SQL function is applied to a parameter here. A null String arrives
-     * from the driver as {@code bytea}, and {@code lower(bytea)} does not exist,
-     * so the caller lowercases and builds the prefix before it gets here.
-     *
-     * <p>Written as an explicit join rather than a comma cross-product, and both
-     * name halves are indexed (V10), because the OR across first and last name
-     * otherwise left the planner a nested loop: 33 seconds for one member among
-     * ten thousand, against a three-second budget.
-     *
-     * <p>Paging is by id after a cursor rather than by offset: an offset shifts
-     * under concurrent registration, which in a busy gym means a client appearing
-     * twice or not at all while someone pages through.
-     */
     @Query("""
             select c from Client c join Person p on p.id = c.userId
             where c.tenantId = :tenantId
@@ -64,10 +43,6 @@ public interface ClientRepository extends JpaRepository<Client, UUID> {
     List<Client> search(UUID tenantId, ActivationStatus status, UUID branchId, String document,
             String email, String namePrefix, UUID after, Limit limit);
 
-    /**
-     * The gym's clients for a report, by name. Offset paging
-     * is enough here: a report is read, not edited, while it is paged.
-     */
     @Query("""
             select c, p from Client c join Person p on p.id = c.userId
             where c.tenantId = :tenantId
@@ -77,7 +52,6 @@ public interface ClientRepository extends JpaRepository<Client, UUID> {
             """)
     List<Object[]> listForReport(UUID tenantId, ActivationStatus status, UUID branchId, Pageable page);
 
-    /** How many clients, by main branch and status. */
     @Query("""
             select c.mainBranchId, c.status, count(c) from Client c
             where c.tenantId = :tenantId

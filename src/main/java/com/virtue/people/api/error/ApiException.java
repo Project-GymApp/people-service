@@ -3,11 +3,6 @@ package com.virtue.people.api.error;
 import java.net.URI;
 import org.springframework.http.HttpStatus;
 
-/**
- * There is deliberately no "belongs to another tenant" case: that must be
- * indistinguishable from not existing, so it raises {@link #notFound} like any
- * other miss.
- */
 public class ApiException extends RuntimeException {
 
     private final HttpStatus status;
@@ -35,7 +30,6 @@ public class ApiException extends RuntimeException {
                 "Business rule violated", detail);
     }
 
-    /** The record changed since the caller read it: their {@code If-Match} names an older version. */
     public static ApiException preconditionFailed(String what) {
         return new ApiException(HttpStatus.PRECONDITION_FAILED, ErrorTypes.PRECONDITION_FAILED,
                 "Changed since read", what + " changed since it was read. Read it again before writing.");

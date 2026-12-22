@@ -23,7 +23,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
-/** 013 FR-026–FR-028: a client changes their own phone at once, and their email through Auth (C36). */
 class ClientOwnContactTest extends IntegrationTestBase {
 
     private static final UUID TENANT = UUID.randomUUID();
@@ -63,7 +62,6 @@ class ClientOwnContactTest extends IntegrationTestBase {
             assertThat(changePhone(clientId, body).getResponse().getStatus()).as(body).isEqualTo(400);
         }
         assertThat(updatesOf(clientId)).isEmpty();
-        // A staff session is not a client session.
         assertThat(mockMvc.perform(patch("/api/v1/me/profile")
                         .header("Authorization", "Bearer " + TestTokens.forStaff(TENANT, UUID.randomUUID(), "clients.update"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"phone\":\"1\"}"))
@@ -111,7 +109,6 @@ class ClientOwnContactTest extends IntegrationTestBase {
         return (String) json.readValue(res.getResponse().getContentAsString(), Map.class).get("email");
     }
 
-    /** This client's people.client.updated payloads, whitespace removed (jsonb renders its own). */
     private List<String> updatesOf(UUID clientId) {
         return transactions.execute(status -> outbox.findAll().stream()
                 .filter(r -> TENANT.equals(r.getTenantId()) && r.getEventType().equals("people.client.updated"))

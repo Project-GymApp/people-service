@@ -21,18 +21,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * A receptionist finds an existing member among ten thousand in under
- * three seconds.
- *
- * <p>The gym is seeded directly in the database rather than through ten thousand
- * HTTP requests — what is under test is the query and its indexes, not the
- * registration endpoint, which has its own tests.
- *
- * <p>Three seconds is a generous budget for an indexed prefix scan; the point of
- * the assertion is not the number but the shape. If this ever approaches it,
- * something has stopped using an index and the whole front desk will feel it.
- */
 class PerformanceTest extends IntegrationTestBase {
 
     private static final UUID TENANT = UUID.randomUUID();
@@ -59,8 +47,6 @@ class PerformanceTest extends IntegrationTestBase {
 
                 for (int i = 0; i < MEMBERS; i++) {
                     UUID userId = UUID.randomUUID();
-                    // One needle among ten thousand; everyone else shares a
-                    // surname prefix, so the index cannot get lucky.
                     String lastName = i == MEMBERS / 2 ? NEEDLE_LAST_NAME : "Perezmasivo";
 
                     person.setObject(1, userId);

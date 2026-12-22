@@ -19,7 +19,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/** Renders every failure as RFC 9457 problem details with a correlation id. */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -41,12 +40,6 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
-    /**
-     * Spring's own request failures — an unsupported method, an unreadable body,
-     * a missing or mistyped parameter, a path nobody serves. Each already knows
-     * its status. Without this they fall to the catch-all below, and asking
-     * wrongly answers 500, which tells the caller the server broke.
-     */
     @ExceptionHandler({
         HttpRequestMethodNotSupportedException.class,
         HttpMediaTypeNotSupportedException.class,
@@ -81,7 +74,6 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception e, HttpServletRequest request) {
-        // Logged but never returned: an internal message can leak schema or tenant detail.
         log.error("Unhandled failure on {}", request.getRequestURI(), e);
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Internal error",
                 "The request could not be completed.", null, request);

@@ -17,10 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Checks the running service against the published contract rather than against
- * anyone's memory of it, so the two cannot drift apart silently.
- */
 class OperatorContractTest extends IntegrationTestBase {
 
     private static final String BASE = "http://localhost:" + OPERATOR_PORT + "/operator/v1/tenants";
@@ -75,8 +71,6 @@ class OperatorContractTest extends IntegrationTestBase {
                 .header("Authorization", "Bearer " + token)
                 .POST(HttpRequest.BodyPublishers.ofString(ownerBody(newEmail()))));
 
-        // The operator surface is not a more-privileged version of the staff
-        // API: it is a different door, and a staff token is not a key to it.
         assertThat(response.statusCode()).isEqualTo(401);
     }
 

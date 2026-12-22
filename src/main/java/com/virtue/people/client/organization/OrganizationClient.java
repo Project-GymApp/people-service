@@ -14,25 +14,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-/**
- * Confirms the branch a person is being assigned to.
- *
- * <p>The only service this one calls. It gates a write, so it fails closed: if
- * Organization cannot be reached the assignment is refused rather than recorded
- * unvalidated. Every operation that does not need a branch keeps working, which
- * is what lets this service start and serve with nothing else running.
- *
- * <p>It forwards the staff member's session: Organization's branch read accepts
- * no other credential, so this service never needs one of its own.
- *
- * <h2>One attempt, no retry</h2>
- * A staff member is waiting, and a second attempt against an unreachable service
- * costs another two seconds to reach the same answer. The retry belongs to the
- * person, who can see the failure, not to a thread holding a request open.
- *
- * <p>Calls are made outside any open transaction, so a slow
- * answer never holds a database lock.
- */
 @Component
 public class OrganizationClient {
 
@@ -53,24 +34,12 @@ public class OrganizationClient {
                 .build();
     }
 
-    /**
-     * @return empty when the branch does not exist in this tenant
-     * @throws ApiException when Organization cannot be reached, so the caller
-     *     refuses rather than recording a branch that may not exist
-     */
     public Optional<Branch> findBranch(UUID branchId) {
         try {
             return restClient.get()
                     .uri("/internal/v1/branches/{branchId}", branchId)
-                    // Organization takes the signed-in staff member's session,
-                    // and the tenant from it. Without one the call goes out
-                    // bare, Organization refuses it, and this refuses too.
                     .headers(headers -> staffSession().ifPresent(headers::setBearerAuth))
                     .exchange((request, response) -> {
-                        // 404 is an answer, not a failure: the branch is not this
-                        // gym's, or is not a branch. Deserialising the empty body
-                        // would produce a Branch with a null status, which then
-                        // reads as "inactive" and refuses for the wrong reason.
                         if (response.getStatusCode().value() == 404) {
                             return Optional.<Branch>empty();
                         }
@@ -94,7 +63,6 @@ public class OrganizationClient {
                 : Optional.empty();
     }
 
-    /** Only the fields this service needs; the rest of a branch is not its business. */
     public record Branch(UUID branchId, String name, String status, String city) {
 
         public boolean isActive() {

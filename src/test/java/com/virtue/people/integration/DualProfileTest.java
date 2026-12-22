@@ -16,15 +16,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * The trainer who trains at the gym she works in.
- *
- * <p>She is one person with two roles, not two records — which is precisely why
- * clients and employees are one service rather than two: the source model makes
- * both profiles of a single person, and per-gym uniqueness on email and document
- * spans both. Splitting them would have meant duplicating that uniqueness across
- * two datastores or abandoning the rule.
- */
 class DualProfileTest extends IntegrationTestBase {
 
     private final UUID tenant = UUID.randomUUID();
@@ -67,7 +58,6 @@ class DualProfileTest extends IntegrationTestBase {
         String document = newDocument();
         Map<String, Object> asClient = registerClient(newEmail(), document);
 
-        // Someone rehired under a new work address is still the same person.
         Map<String, Object> asEmployee = hire(null, document);
 
         assertThat(asEmployee.get("userId")).isEqualTo(asClient.get("userId"));
@@ -101,7 +91,6 @@ class DualProfileTest extends IntegrationTestBase {
         Map<String, Object> person = readPerson(userId);
         assertThat(person.get("status")).isEqualTo("ACTIVE");
         assertThat(((Map<String, Object>) person.get("staff")).get("status")).isEqualTo("INACTIVE");
-        // She stops working here and carries on training here.
         assertThat(((Map<String, Object>) person.get("client")).get("status")).isEqualTo("ACTIVE");
     }
 

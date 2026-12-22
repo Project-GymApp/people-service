@@ -1,15 +1,5 @@
 package com.virtue.people.security;
 
-/**
- * The permission codes this service enforces, one per operation class.
- *
- * <p>The catalog is platform-defined and owned by Auth, every code in its
- * {@code module.action} pattern. A rename there is a configuration change, not a
- * code change.
- *
- * <p>{@code users.delete} and {@code clients.delete} may exist in that catalog.
- * Neither appears here, because no operation in this service deletes anything.
- */
 public final class Permissions {
 
     public static final String USERS_READ = "users.read";

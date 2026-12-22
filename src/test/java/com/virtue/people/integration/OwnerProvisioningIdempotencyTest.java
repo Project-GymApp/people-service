@@ -15,14 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * A retry must complete the sequence, not start a second one.
- *
- * <p>Idempotency rests on the person's natural key within the tenant rather than
- * an idempotency-key table: the data already answers the question such a table
- * would duplicate, and a key table would be a second source of truth about
- * whether the gym has an owner.
- */
 class OwnerProvisioningIdempotencyTest extends IntegrationTestBase {
 
     @Autowired
@@ -67,9 +59,6 @@ class OwnerProvisioningIdempotencyTest extends IntegrationTestBase {
                 .filter(record -> tenantId.equals(record.getTenantId()))
                 .count());
 
-        // Consumers deduplicate on the event id, but publishing the same fact
-        // twice would still put two "employee registered" lines in the gym's
-        // audit trail for one employee.
         assertThat(events).isEqualTo(1);
     }
 

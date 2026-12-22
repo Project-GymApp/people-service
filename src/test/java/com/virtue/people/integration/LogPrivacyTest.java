@@ -25,18 +25,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Personal data must not reach a log, a metric or a trace; tenant identity must.
- *
- * <p>This is the service where it actually bites. Everywhere else in Virtue
- * holds identifiers; here the rows are people's names, documents, addresses and
- * whatever the gym decided to ask them. A log line is the easiest place for that
- * to escape, because nobody thinks of a log as a place data goes.
- *
- * <p>The person below is given distinctive values so any leak is unmistakable,
- * and the whole logger output is captured across the operations most likely to
- * log something: registration, update, search, deactivation, and a failure.
- */
 class LogPrivacyTest extends IntegrationTestBase {
 
     private static final String FIRST_NAME = "Nombredistintivo";
@@ -75,8 +63,6 @@ class LogPrivacyTest extends IntegrationTestBase {
                 .header("Authorization", bearer("clients.read"))).andReturn();
         mockMvc.perform(post("/api/v1/clients/{id}/deactivate", clientId)
                 .header("Authorization", bearer("clients.update"))).andReturn();
-        // A failure too: an error path is where a well-meaning log line most
-        // often includes "the record that caused it".
         mockMvc.perform(get("/api/v1/clients/{id}", UUID.randomUUID())
                 .header("Authorization", bearer("clients.read"))).andReturn();
         mockMvc.perform(post("/internal/v1/people/resolve-login")
@@ -101,9 +87,6 @@ class LogPrivacyTest extends IntegrationTestBase {
         UUID clientId = register("trace-" + UUID.randomUUID() + "@example.com",
                 "DOC-" + UUID.randomUUID());
 
-        // A clean request logs nothing at all, which is itself the privacy
-        // posture. So drive the one path that does log inside a tenant-scoped
-        // request: Organization unreachable while validating a branch.
         FakeOrganization.stop();
         try {
             mockMvc.perform(put("/api/v1/clients/{id}/main-branch", clientId)
@@ -114,8 +97,6 @@ class LogPrivacyTest extends IntegrationTestBase {
             FakeOrganization.restart();
         }
 
-        // Telemetry must answer "which gym did this happen in" without answering
-        // "who was it about".
         boolean tenantInContext = captured.list.stream()
                 .anyMatch(event -> tenant.toString().equals(event.getMDCPropertyMap().get("tenantId")));
 

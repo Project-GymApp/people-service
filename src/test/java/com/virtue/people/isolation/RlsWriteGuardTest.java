@@ -12,11 +12,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * A read-only policy passes every read test and still lets one gym plant rows in
- * another. {@code WITH CHECK} is what stops it, and this is what proves it is
- * there.
- */
 class RlsWriteGuardTest extends IntegrationTestBase {
 
     @Test
@@ -68,8 +63,6 @@ class RlsWriteGuardTest extends IntegrationTestBase {
             try (PreparedStatement s = connection.prepareStatement(
                     "UPDATE users SET first_name = 'Rewritten' WHERE id = ?")) {
                 s.setObject(1, personInB);
-                // Not an error: the row simply is not there to update. Failing
-                // loudly would itself confirm the identifier exists elsewhere.
                 assertThat(s.executeUpdate()).isZero();
             }
         }

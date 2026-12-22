@@ -21,10 +21,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * The gym's clients for Reporting, listed and counted. Only what a report
- * shows: no document, contact, birth date or custom field ever leaves through it.
- */
 class ClientListContractTest extends IntegrationTestBase {
 
     private static UUID gymA;
@@ -111,7 +107,6 @@ class ClientListContractTest extends IntegrationTestBase {
         assertThat(only.get("mainBranchId")).isNull();
         assertThat(only.get("active")).isEqualTo(2);
         assertThat(only.get("inactive")).isEqualTo(1);
-        // These clients have no main branch: one group, keyed by null.
         assertThat((List<?>) byBranch.get("groups")).hasSize(1);
     }
 

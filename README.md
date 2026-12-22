@@ -104,6 +104,23 @@ The suite runs with **no** Auth, no Membership and Billing, no Audit and no
 message broker. That is deliberate: this service must start and serve with
 nothing else running, and only branch assignment degrades.
 
+## Reasons the code does not show
+
+The code carries no comments (constitution, Principle X). What a change here could break without noticing:
+
+- **Calls to Organization happen before the transaction opens,** so no database lock is held across the network. They fail closed. A bulk move asks once.
+- **A branch is validated when assigned and never again.** Closing a branch leaves its people where they are until the gym moves them.
+- **Reactivating a person reactivates neither profile.** Someone returning as a member must not regain employment, and with it access.
+- **A write with `If-Match` locks the row before comparing versions,** so no other write lands between the check and the change.
+- **Resolving a login always answers `200`,** found or not, so it cannot be used to find accounts. Counting attempts belongs to Auth.
+- **What other services see is built by hand** (`PeopleDirectory`), never a serialised entity: no document, contact, address, note or custom answer.
+- **Searches read one row more than asked** to set the cursor; a second count would disagree under concurrent writes. They are always paged.
+- **A null text parameter reaches PostgreSQL as `bytea`,** and `lower(bytea)` does not exist: callers lowercase before the query.
+- **`InternalTenantFilter` writes its refusal itself.** `sendError` re-enters the security chain and would answer `401` instead of `400`.
+- **`SET LOCAL` is applied just before a statement is created,** and `TenantScope` is only for provisioning, as in Organization.
+- **The tenant and the actor come only from the verified token,** and the operator credential is compared in constant time.
+- **The outbox drain leaves out rows that used up their attempts.** A full batch of them would stop every newer event.
+
 ## What it does not do
 
 - **Issue or verify credentials.** Auth (004).

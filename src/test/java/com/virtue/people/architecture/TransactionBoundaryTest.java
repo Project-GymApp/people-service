@@ -14,18 +14,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * No synchronous cross-service call may be made while a database transaction is
- * open.
- *
- * <p>The failure this prevents is quiet and expensive: a transaction that holds
- * its locks while waiting two seconds for another service to answer. Under load
- * that turns one slow dependency into a connection pool exhausted by rows nobody
- * is writing, and it looks like a database problem rather than a coupling one.
- *
- * <p>It is checked statically because at runtime it only shows up when the other
- * service is slow — which is exactly when nobody is reading test output.
- */
 class TransactionBoundaryTest {
 
     private static JavaClasses classes;
@@ -35,8 +23,6 @@ class TransactionBoundaryTest {
         classes = new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("com.virtue.people");
-        // An ArchUnit that cannot read this Java version imports nothing, and every rule
-        // below would then pass over an empty set.
         assertThat(classes).as("classes imported for the rules").isNotEmpty();
     }
 
@@ -63,8 +49,6 @@ class TransactionBoundaryTest {
                 .check(classes);
     }
 
-    // Reports each call as a violation, so it is used with methods(), not noMethods():
-    // under noMethods() ArchUnit inverts the events and the rule could never fail.
     private static ArchCondition<JavaMethod> notCallAnOutboundClient() {
         return new ArchCondition<>("not call an outbound service client") {
             @Override

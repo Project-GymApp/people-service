@@ -17,19 +17,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/**
- * Every operation's permission check, covered by a test.
- *
- * <p>Each operation is attempted twice: once with a token carrying no
- * permissions, and once carrying the wrong one. Both must be refused, and by
- * this service itself — the request reaches its own handler directly, with no
- * edge or gateway in front of it, because a service that relies on someone else
- * having checked is a service with no authorization at all.
- *
- * <p>403 rather than 404 here is correct: the caller is refused for what they
- * may do, not told anything about what exists. The 404 rule applies to records
- * belonging to another gym, which is a different question and has its own suite.
- */
 class PermissionEnforcementTest extends IntegrationTestBase {
 
     private final UUID tenant = UUID.randomUUID();
@@ -37,7 +24,6 @@ class PermissionEnforcementTest extends IntegrationTestBase {
     @Autowired
     private MockMvc mockMvc;
 
-    /** One operation per surface, each paired with the code that gates it. */
     private List<Guarded> operations() {
         return List.of(
                 new Guarded("register a client", "clients.create",
@@ -148,8 +134,6 @@ class PermissionEnforcementTest extends IntegrationTestBase {
     @Test
     @DisplayName("the right permission gets past the check")
     void theRightPermissionIsAccepted() throws Exception {
-        // The control case. Without it, a service that refused everything would
-        // pass both tests above.
         MvcResult result = mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/clients")
                         .header("Authorization", bearer("clients.read")))
                 .andReturn();
@@ -171,7 +155,6 @@ class PermissionEnforcementTest extends IntegrationTestBase {
                                 .content(body))
                 .andReturn();
 
-        // Moving employees is an employee operation, whichever endpoint does it.
         assertThat(clientsOnly.getResponse().getStatus()).isEqualTo(403);
     }
 

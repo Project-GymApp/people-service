@@ -4,19 +4,6 @@ import com.virtue.people.api.error.ApiException;
 import com.virtue.people.api.error.ErrorTypes;
 import org.springframework.dao.DataIntegrityViolationException;
 
-/**
- * Turns a unique-index violation into a refusal that discloses nothing.
- *
- * <p>Within a gym, telling a receptionist "this person is already registered" is
- * the useful answer. Across gyms it must be impossible to learn anything at all,
- * and the indexes make that structural: every one of them is led by
- * {@code tenant_id}, so a person in another gym cannot collide with this one and
- * there is no cross-tenant case for this class to leak.
- *
- * <p>The message therefore never names the existing record. Handing one staff
- * member another person's identifiers is its own small disclosure, and it is not
- * needed: the person is right there to be searched for.
- */
 public final class PersonUniqueness {
 
     private PersonUniqueness() {

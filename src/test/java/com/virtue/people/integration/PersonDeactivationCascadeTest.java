@@ -20,18 +20,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * A person and their profiles leave together, seen from the outside.
- *
- * <p>The database already refuses an active profile under an inactive person
- * ({@code PersonStatusInvariantTest} proves that over raw JDBC). This is the
- * other half: that the service does the cascade deliberately, publishes what it
- * did, and does <em>not</em> undo it on the way back.
- *
- * <p>The asymmetry is the point. Deactivating is one decision — this person has
- * left — so it takes both roles with it. Reactivating is two: someone returning
- * as a member must not silently regain employment, and with it access to Virtue.
- */
 class PersonDeactivationCascadeTest extends IntegrationTestBase {
 
     private static final UUID TENANT = UUID.randomUUID();
@@ -83,8 +71,6 @@ class PersonDeactivationCascadeTest extends IntegrationTestBase {
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
         Map<String, Object> view = readPerson(person.userId());
         assertThat(view.get("status")).isEqualTo("ACTIVE");
-        // Employment is not something you get back by being reinstated as a
-        // member: that would hand back access nobody decided to hand back.
         assertThat(profileStatus(view, "staff")).isEqualTo("INACTIVE");
         assertThat(profileStatus(view, "client")).isEqualTo("INACTIVE");
     }
@@ -100,7 +86,6 @@ class PersonDeactivationCascadeTest extends IntegrationTestBase {
         Map<String, Object> view = readPerson(person.userId());
         assertThat(view.get("status")).isEqualTo("ACTIVE");
         assertThat(profileStatus(view, "staff")).isEqualTo("INACTIVE");
-        // She stops working here and carries on training here.
         assertThat(profileStatus(view, "client")).isEqualTo("ACTIVE");
     }
 
@@ -113,7 +98,6 @@ class PersonDeactivationCascadeTest extends IntegrationTestBase {
         MvcResult result = mockMvc.perform(post("/api/v1/clients/{id}/activate", person.clientId())
                 .header("Authorization", bearer("clients.update"))).andReturn();
 
-        // The database would refuse this at commit; refusing here says why.
         assertThat(result.getResponse().getStatus()).isEqualTo(422);
         assertThat(result.getResponse().getContentAsString()).contains("inactive");
     }
@@ -142,7 +126,6 @@ class PersonDeactivationCascadeTest extends IntegrationTestBase {
         String positionId = (String) json.readValue(
                 position.getResponse().getContentAsString(), Map.class).get("positionId");
 
-        // The same person, hired: one record, two roles.
         MvcResult staff = mockMvc.perform(post("/api/v1/staff")
                         .header("Authorization", bearer("staff.create"))
                         .contentType(MediaType.APPLICATION_JSON)

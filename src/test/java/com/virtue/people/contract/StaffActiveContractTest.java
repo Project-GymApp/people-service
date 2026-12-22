@@ -21,15 +21,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * The active-employee check, exercised as its consumers call it.
- *
- * <p>Organization calls this during provisioning, before it will record a tenant
- * owner; Auth calls it before creating a credential. Neither can present a
- * session token — provisioning happens before any staff session for the tenant
- * exists — so the tenant travels in a header, and a request without it is
- * refused rather than answered from the identifier alone.
- */
 class StaffActiveContractTest extends IntegrationTestBase {
 
     private static UUID tenantId;
@@ -64,8 +55,6 @@ class StaffActiveContractTest extends IntegrationTestBase {
         Map<String, Object> body =
                 json.readValue(result.getResponse().getContentAsString(), Map.class);
 
-        // StaffSummary in organization-service is a record of exactly these
-        // three components; anything more or less breaks its deserialisation.
         assertThat(body.keySet()).isEqualTo(Set.of("staffId", "userId", "active"));
         assertThat(body.get("staffId")).isEqualTo(owner.staffId().toString());
         assertThat(body.get("userId")).isEqualTo(owner.userId().toString());
@@ -90,7 +79,6 @@ class StaffActiveContractTest extends IntegrationTestBase {
                         .header("Authorization", TestTokens.serviceBearer()))
                 .andReturn();
 
-        // Defaulting here would be the unscoped read with extra steps.
         assertThat(result.getResponse().getStatus()).isEqualTo(400);
     }
 
@@ -107,8 +95,6 @@ class StaffActiveContractTest extends IntegrationTestBase {
     void anotherGymsEmployeeIsNotFound() throws Exception {
         MvcResult result = confirm(owner.staffId(), UUID.randomUUID().toString());
 
-        // 403 would confirm the identifier is real and belongs to someone else,
-        // which is itself a cross-tenant disclosure.
         assertThat(result.getResponse().getStatus()).isEqualTo(404);
     }
 

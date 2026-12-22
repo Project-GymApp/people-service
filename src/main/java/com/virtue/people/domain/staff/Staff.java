@@ -11,17 +11,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/**
- * The employee role a person plays in this gym.
- *
- * <p>Deactivating one removes that person's access to Virtue, by way of the
- * event Auth consumes to destroy their credential and revoke their sessions
- * This service never writes into Auth and never
- * needs Auth reachable to do it.
- *
- * <p>There is no way to remove an employee profile from a person: deactivation
- * is the only exit, so the employment record survives.
- */
 @Entity
 @Table(name = "staff")
 public class Staff {
@@ -38,7 +27,6 @@ public class Staff {
     @Column(name = "position_id", nullable = false)
     private UUID positionId;
 
-    /** Crosses into Organization: an identifier, never a foreign key. */
     @Column(name = "main_branch_id")
     private UUID mainBranchId;
 
@@ -83,7 +71,6 @@ public class Staff {
         touch();
     }
 
-    /** Validated against Organization before it reaches here. */
     public void assignMainBranch(UUID branchId) {
         this.mainBranchId = branchId;
         touch();

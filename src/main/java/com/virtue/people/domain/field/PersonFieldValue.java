@@ -7,17 +7,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * What one person answered for one gym-defined field.
- *
- * <p>Stored as text with the type asserted on write. A gym-defined value is read
- * back as a labelled string in a form; it is never joined, aggregated or sorted
- * on, and the moment one needs to be, that is a product decision rather than a
- * storage one.
- *
- * <p>This is personal data, and the most easily forgotten kind — it never
- * appears in a contract response, an event payload, a log or a trace.
- */
 @Entity
 @Table(name = "user_field_values")
 public class PersonFieldValue {
@@ -57,7 +46,6 @@ public class PersonFieldValue {
         return recorded;
     }
 
-    /** Replaces the answer: a person holds at most one per field. */
     public void change(String value) {
         this.value = value;
         this.updatedAt = Instant.now();

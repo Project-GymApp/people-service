@@ -14,30 +14,6 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Step three of tenant provisioning: the owner, as a person with an
- * employee profile, inside a gym that has none yet.
- *
- * <p>Nothing in Virtue can be signed into until this has run. Organization
- * creates the tenant with no owner, this creates the person Auth will give
- * credentials to, and Organization then records them as owner — which is the
- * order that keeps the tenant and its owner from each needing the other first.
- *
- * <h2>Why it calls nobody</h2>
- * It does not call Organization to check the tenant exists. The operator has
- * just created it there, calling back would reintroduce that cycle, and a
- * service that needs another running to start cannot be started on its own. An
- * unusable tenant simply stays unusable until the sequence finishes.
- *
- * <h2>Why there is no idempotency-key table</h2>
- * The person's natural key within the tenant — their email, or their document —
- * already identifies the thing being created, so a retry finds it and resumes
- * from wherever the interruption left the sequence. A key table would be a
- * second source of truth for a question the data already answers.
- *
- * <p>It creates <strong>no credential and enables no sign-in</strong>: that is
- * step four, and it belongs to Auth.
- */
 @Service
 public class OwnerProvisioningService {
 
@@ -58,8 +34,6 @@ public class OwnerProvisioningService {
 
     @Transactional
     public ProvisionedOwner provisionOwner(UUID tenantId, OwnerDetails details) {
-        // Operator work carries no tenant context; the writes below are
-        // tenant-scoped and the policies would reject them without this.
         tenantScope.adopt(tenantId);
 
         Position position = positions.findByTenantAndName(tenantId, details.positionName())
@@ -89,12 +63,9 @@ public class OwnerProvisioningService {
     }
 
     private Staff hire(UUID tenantId, Person person, Position position) {
-        // No main branch: the gym may have none yet.
         Staff profile = staff.save(
                 Staff.hire(tenantId, person.getId(), position.getId(), LocalDate.now(), null));
 
-        // Attributed to the system: there is no staff actor at provisioning time,
-        // because this is the first employee the gym has.
         outbox.append(DomainEvent.systemAction("people.staff.registered", tenantId, Map.of(
                 "staffId", profile.getId().toString(),
                 "userId", person.getId().toString(),
@@ -128,7 +99,6 @@ public class OwnerProvisioningService {
             String positionName) {
     }
 
-    /** {@code created} is false when a retry found the work already done. */
     public record ProvisionedOwner(UUID userId, UUID staffId, UUID positionId, boolean created) {
     }
 }

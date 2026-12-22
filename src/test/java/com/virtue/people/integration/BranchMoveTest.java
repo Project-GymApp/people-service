@@ -22,13 +22,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * The cleanup after a branch closes, end to end: a branch closes, its people
- * stay put, the gym lists them and moves them somewhere else.
- *
- * <p>The asymmetry this proves: closing a branch changes nobody's record, and a
- * person only moves because somebody decided they should.
- */
 class BranchMoveTest extends IntegrationTestBase {
 
     private static final UUID TENANT = UUID.randomUUID();
@@ -56,8 +49,6 @@ class BranchMoveTest extends IntegrationTestBase {
         assertThat(client.get("mainBranchId")).isEqualTo(branch.toString());
         assertThat(client.get("status")).isEqualTo("ACTIVE");
 
-        // Still editable while pointing at a closed branch: an inactive branch
-        // must not quietly freeze a member's record.
         MvcResult edited = mockMvc.perform(
                         org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                                 .patch("/api/v1/clients/{id}", clientId)
@@ -118,7 +109,6 @@ class BranchMoveTest extends IntegrationTestBase {
 
         Map<String, Object> after = readClient(clientA);
         assertThat(after.get("mainBranchId")).isEqualTo(open.toString());
-        // Nothing else about them changed.
         assertThat(after.get("status")).isEqualTo(before.get("status"));
         assertThat(after.get("email")).isEqualTo(before.get("email"));
         assertThat(after.get("registrationDate")).isEqualTo(before.get("registrationDate"));
@@ -167,8 +157,6 @@ class BranchMoveTest extends IntegrationTestBase {
 
         Map<String, Object> result = move(open, List.of(clientId), List.of());
 
-        // Otherwise the people who left would be stranded on a closed branch for
-        // good, and the gym's records would never be tidy.
         assertThat(result.get("moved")).isEqualTo(1);
         assertThat(readClient(clientId).get("mainBranchId")).isEqualTo(open.toString());
         assertThat(readClient(clientId).get("status")).isEqualTo("INACTIVE");

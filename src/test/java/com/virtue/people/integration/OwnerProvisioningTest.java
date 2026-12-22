@@ -25,13 +25,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Step three of provisioning: the gym's first employee.
- *
- * <p>Until this exists, no tenant in the platform can be completed and nobody
- * can sign in anywhere — Organization refuses to complete a tenant with no
- * owner, and Auth issues credentials only to an employee.
- */
 class OwnerProvisioningTest extends IntegrationTestBase {
 
     @Autowired
@@ -75,7 +68,6 @@ class OwnerProvisioningTest extends IntegrationTestBase {
             Staff profile = staff.findById(owner.staffId()).orElseThrow();
             assertThat(profile.getUserId()).isEqualTo(owner.userId());
             assertThat(profile.isActive()).isTrue();
-            // The gym may have no branches yet.
             assertThat(profile.getMainBranchId()).isNull();
 
             Position position = positions.findById(owner.positionId()).orElseThrow();
@@ -111,13 +103,8 @@ class OwnerProvisioningTest extends IntegrationTestBase {
         assertThat(events).hasSize(1);
         OutboxRecord event = events.getFirst();
         assertThat(event.getEventType()).isEqualTo("people.staff.registered");
-        // Compared without whitespace: the column is jsonb, and PostgreSQL
-        // returns its own normalised rendering rather than the bytes written.
         String payload = event.getPayload().replaceAll("\\s", "");
-        // There is no staff actor at provisioning time: this IS the gym's first
-        // employee.
         assertThat(payload).contains("\"actorType\":\"SYSTEM\"");
-        // Absent is JSON null, as the shared envelope says - never "".
         assertThat(payload).contains("\"actorStaffId\":null");
         assertThat(payload).contains(owner.staffId().toString());
         assertThat(event.getPublishedAt()).isNull();
@@ -130,9 +117,6 @@ class OwnerProvisioningTest extends IntegrationTestBase {
 
         ProvisionedOwner owner = provisioning.provisionOwner(tenantId, details("ana"));
 
-        // Sign-in is step four and belongs to Auth. The schema-wide
-        // guarantee is NoCredentialMaterialTest; this asserts the operation does
-        // not pretend otherwise by returning something usable.
         assertThat(owner.staffId()).isNotNull();
         asTenant(tenantId, () -> {
             Person person = people.findById(owner.userId()).orElseThrow();
@@ -159,12 +143,6 @@ class OwnerProvisioningTest extends IntegrationTestBase {
                 who + "@northgym.com", "+57 300 000 0000", "Administrador");
     }
 
-    /**
-     * Reads inside a transaction with the scope set, as a request does. A bare
-     * repository call outside one is unscoped: Hibernate's read-only path leaves
-     * the connection in autocommit, where SET LOCAL cannot apply, so it returns
-     * nothing rather than everything.
-     */
     private <T> T asTenant(UUID tenantId, Supplier<T> read) {
         TenantContext.set(tenantId);
         try {

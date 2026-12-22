@@ -17,11 +17,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Registering a member, keeping their record current, and marking them gone —
- * the gym's highest-volume operation, and the one nothing else can happen
- * without.
- */
 class ClientLifecycleTest extends IntegrationTestBase {
 
     private static final UUID TENANT = UUID.randomUUID();
@@ -39,8 +34,6 @@ class ClientLifecycleTest extends IntegrationTestBase {
         assertThat(client.get("clientId")).isNotNull();
         assertThat(client.get("userId")).isNotNull();
         assertThat(client.get("registrationDate")).isNotNull();
-        // Nothing about enrollments or memberships is required, referenced or
-        // created: those belong to Membership and Billing.
         assertThat(client.keySet()).containsExactlyInAnyOrder(
                 "clientId", "userId", "registrationDate");
     }
@@ -93,7 +86,6 @@ class ClientLifecycleTest extends IntegrationTestBase {
 
         Map<String, Object> inactive = read(clientId);
         assertThat(inactive.get("status")).isEqualTo("INACTIVE");
-        // Still fully readable: the gym's history of a member is the point.
         assertThat(inactive.get("email")).isEqualTo(email);
         assertThat(inactive.get("emergencyContactName")).isEqualTo("Bruno Ruiz");
 

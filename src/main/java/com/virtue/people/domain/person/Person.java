@@ -10,17 +10,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/**
- * Someone a gym knows: the authority for who a person is within one tenant.
- *
- * <p>This class holds no credential material of any kind and may never hold any.
- * The Auth Service owns how a person proves who they are, and
- * {@code NoCredentialMaterialTest} fails the build if a field
- * resembling one appears here.
- *
- * <p>Mapped to {@code users}, the name the source ERD gives it; the business
- * calls it a person.
- */
 @Entity
 @Table(name = "users")
 public class Person {
@@ -127,17 +116,11 @@ public class Person {
         touch();
     }
 
-    /** Both profiles follow in the same transaction — see PersonStatusService. */
     public void deactivate() {
         this.status = ActivationStatus.INACTIVE;
         touch();
     }
 
-    /**
-     * Reactivates the person and nobody else. Each profile is reactivated
-     * explicitly, so someone returning as a member does not silently regain
-     * employment and, through it, access to Virtue.
-     */
     public void activate() {
         this.status = ActivationStatus.ACTIVE;
         touch();

@@ -13,12 +13,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * Authenticates the operator surface with a single static credential; there is
- * deliberately no operator account model.
- *
- * <p>A staff session token is refused outright, whatever permissions it carries.
- */
 public class OperatorAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String OPERATOR_HEADER = "X-Operator-Credential";
@@ -33,8 +27,6 @@ public class OperatorAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
         if (carriesStaffToken(request) || !presentsOperatorCredential(request)) {
-            // setStatus, not sendError: an error dispatch re-enters the security
-            // chain and is denied there as 403, hiding the real reason.
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
@@ -52,7 +44,6 @@ public class OperatorAuthenticationFilter extends OncePerRequestFilter {
         return request.getHeader("Authorization") != null;
     }
 
-    /** Constant-time: a timing difference leaks the credential a character at a time. */
     private boolean presentsOperatorCredential(HttpServletRequest request) {
         String presented = request.getHeader(OPERATOR_HEADER);
         return presented != null && expected.length > 0

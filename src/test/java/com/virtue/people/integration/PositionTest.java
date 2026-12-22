@@ -17,13 +17,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Job titles: what someone does, never what they may do.
- *
- * <p>Withdrawing one is a decision about future hiring. The employees who hold
- * it keep it, because rewriting their records to tidy a list would falsify their
- * history.
- */
 class PositionTest extends IntegrationTestBase {
 
     private static final UUID TENANT = UUID.randomUUID();

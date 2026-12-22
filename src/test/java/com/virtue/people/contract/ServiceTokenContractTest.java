@@ -19,10 +19,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/**
- * Every internal endpoint here answers only a service token for this service
- * carrying that endpoint's scope.
- */
 class ServiceTokenContractTest extends IntegrationTestBase {
 
     private static final UUID TENANT = UUID.randomUUID();
