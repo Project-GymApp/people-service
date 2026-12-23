@@ -170,7 +170,7 @@ public class ClientService {
         }
         clients.lockByIdAndTenantId(clientId, TenantContext.require())
                 .orElseThrow(() -> ApiException.notFound("That client"));
-        if (!find(clientId).etag().equals(ifMatch.strip())) {
+        if (!find(clientId).etag().equals(ifMatch.strip().replaceFirst("^W/", ""))) {
             throw ApiException.preconditionFailed("That client");
         }
     }

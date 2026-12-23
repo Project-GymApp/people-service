@@ -134,6 +134,9 @@ class PersonFieldTest extends IntegrationTestBase {
         MvcResult deactivate = mockMvc.perform(post("/api/v1/clients/{id}/deactivate", clientId)
                 .header("Authorization", bearer("clients.update")).header("If-Match", current)).andReturn();
         assertThat(deactivate.getResponse().getStatus()).as("the version before the phone change").isEqualTo(412);
+
+        MvcResult compressed = patchClient(clientId, "W/" + etagOf(clientId), "{\"phone\":\"+57 300 555 6666\"}");
+        assertThat(compressed.getResponse().getStatus()).as("the version as a proxy that compresses rewrites it").isEqualTo(200);
     }
 
     private String etagOf(UUID clientId) throws Exception {
