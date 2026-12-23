@@ -7,6 +7,7 @@ import com.virtue.people.support.IntegrationTestBase;
 import com.virtue.people.support.TestTokens;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -72,6 +73,10 @@ class PerformanceTest extends IntegrationTestBase {
                 client.executeBatch();
                 owner.commit();
             }
+            try (Statement statistics = owner.createStatement()) {
+                statistics.execute("ANALYZE users, clients");
+            }
+            owner.commit();
         }
     }
 
