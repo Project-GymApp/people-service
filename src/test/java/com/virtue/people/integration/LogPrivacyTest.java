@@ -9,8 +9,10 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.virtue.people.support.FakeOrganization;
-import com.virtue.people.support.IntegrationTestBase;
+import com.virtue.people.support.FakeOrganization.Gym;
+import com.virtue.people.support.RegistrationTestBase;
 import com.virtue.people.support.TestTokens;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -19,13 +21,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import tools.jackson.databind.ObjectMapper;
 
-class LogPrivacyTest extends IntegrationTestBase {
+class LogPrivacyTest extends RegistrationTestBase {
 
     private static final String FIRST_NAME = "Nombredistintivo";
     private static final String LAST_NAME = "Apellidodistintivo";
@@ -33,12 +32,8 @@ class LogPrivacyTest extends IntegrationTestBase {
     private static final String NOTES = "Observacion Confidencial";
 
     private final UUID tenant = UUID.randomUUID();
-    private final ObjectMapper json = new ObjectMapper();
 
     private ListAppender<ILoggingEvent> captured;
-
-    @Autowired
-    private MockMvc mockMvc;
 
     @BeforeEach
     void captureLogs() {
@@ -79,6 +74,31 @@ class LogPrivacyTest extends IntegrationTestBase {
         assertThat(logged).doesNotContain(NOTES);
         assertThat(logged).doesNotContain(email);
         assertThat(logged).doesNotContain(document);
+    }
+
+    @Test
+    @DisplayName("017 FR-036: registering, correcting and confirming leave nobody and no link in the log or in a refusal")
+    void registeringLeavesNothing() throws Exception {
+        Gym gym = FakeOrganization.gym();
+        String wrong = "wrong-" + newEmail();
+        String email = newEmail();
+        Map<String, Object> body = with(with(laura(wrong), "firstName", FIRST_NAME), "lastName", LAST_NAME);
+        String document = (String) body.get("documentNumber");
+        List<String> said = new ArrayList<>();
+
+        String correction = (String) read(send(gym, body)).get("correction");
+        said.add(send(gym, with(body, "birthDate", "2020-01-01")).getContentAsString());
+        said.add(send(gym, with(body, "email", "not-an-address-" + document)).getContentAsString());
+        said.add(correct(correction, email).getStatus() + "");
+        said.add(correct(correction + "x", email).getContentAsString());
+        String link = linkSentTo(email);
+        said.add(confirm(gym.tenantId(), link + "x").getContentAsString());
+        assertThat(confirm(gym.tenantId(), link).getStatus()).isEqualTo(200);
+        said.add(confirm(UUID.randomUUID(), link).getContentAsString());
+        said.addAll(messages());
+
+        assertThat(String.join("\n", said))
+                .doesNotContain(FIRST_NAME, LAST_NAME, wrong, email, document, link, correction, "+57 300 123 4567");
     }
 
     @Test

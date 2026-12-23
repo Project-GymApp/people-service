@@ -35,6 +35,11 @@ class PermissionEnforcementTest extends IntegrationTestBase {
                 new Guarded("deactivate a client", "clients.update",
                         MockMvcRequestBuilders.post("/api/v1/clients/{id}/deactivate",
                                 UUID.randomUUID())),
+                new Guarded("see who registered online", "clients.read",
+                        MockMvcRequestBuilders.get("/api/v1/clients/awaiting-enrollment")),
+                new Guarded("mark a document as checked", "clients.update",
+                        MockMvcRequestBuilders.post("/api/v1/clients/{id}/document-check",
+                                UUID.randomUUID())),
                 new Guarded("register an employee", "staff.create",
                         MockMvcRequestBuilders.post("/api/v1/staff")
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -93,18 +98,28 @@ class PermissionEnforcementTest extends IntegrationTestBase {
     @DisplayName("an operator of Virtue is refused on every staff, client and service route (015 FR-023)")
     void operatorIsRefused() throws Exception {
         String operator = "Bearer " + TestTokens.forOperator(UUID.randomUUID());
-        List<Guarded> routes = new ArrayList<>(operations());
-        routes.add(new Guarded("a client's own profile", "", MockMvcRequestBuilders.get("/api/v1/me/profile")));
-        routes.add(new Guarded("a service's read", "", MockMvcRequestBuilders.get("/internal/v1/clients")
-                .header("X-Virtue-Tenant-Id", tenant)));
 
-        for (Guarded route : routes) {
+        for (Guarded route : everyRoute()) {
             MvcResult result = mockMvc.perform(route.request().header("Authorization", operator)).andReturn();
 
             assertThat(result.getResponse().getStatus())
                     .as("%s must refuse an operator", route.name())
                     .isEqualTo(401);
         }
+    }
+
+    private List<Guarded> everyRoute() {
+        List<Guarded> routes = new ArrayList<>(operations());
+        routes.add(new Guarded("a client's own profile", "", MockMvcRequestBuilders.get("/api/v1/me/profile")));
+        routes.add(new Guarded("a service's read", "", MockMvcRequestBuilders.get("/internal/v1/clients")
+                .header("X-Virtue-Tenant-Id", tenant)));
+        for (String act : List.of("resolve", "confirm")) {
+            routes.add(new Guarded(act + " a registration", "", MockMvcRequestBuilders.post("/internal/v1/registrations/" + act)
+                    .header("X-Virtue-Tenant-Id", tenant)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"link\":\"nadie\"}")));
+        }
+        return routes;
     }
 
     @Test
@@ -161,10 +176,11 @@ class PermissionEnforcementTest extends IntegrationTestBase {
     @Test
     @DisplayName("a request with no token at all is refused before any permission is considered")
     void noTokenIsRefused() throws Exception {
-        MvcResult result = mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/clients"))
-                .andReturn();
-
-        assertThat(result.getResponse().getStatus()).isEqualTo(401);
+        for (Guarded route : everyRoute()) {
+            assertThat(mockMvc.perform(route.request()).andReturn().getResponse().getStatus())
+                    .as("%s must refuse nobody", route.name())
+                    .isEqualTo(401);
+        }
     }
 
     private String bearer(String... permissions) {
