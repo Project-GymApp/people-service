@@ -25,7 +25,7 @@ the status triggers.
 
 | Port | Serves | Who calls it |
 |------|--------|--------------|
-| 8082 | `/api/v1/**`, `/internal/v1/**` | gym staff through the gateway (session); other services on the private network (service token, 001 C21) |
+| 8082 | `/api/v1/**`, `/internal/v1/**`, `/public/v1/**` | gym staff through the gateway (session); other services on the private network (service token, 001 C21); anyone, for the three routes of a registration (017) |
 | 9082 | `/operator/v1/**` | Virtue operations only, by static credential |
 | 8182 | `/actuator/**` | orchestration and metrics |
 
@@ -34,11 +34,30 @@ defaulting to `http://people-service:8082`.
 
 **Every `/internal/v1` call needs a service token** from Auth, for audience
 `people` and the contract's scope (001 C21): C1 `people:resolve-login`, C4
-`people:staff-active`, C2 `people:person-summary`, C3 `people:person-summaries`.
-No caller is granted the last two yet. Tokens are verified locally against the
+`people:staff-active`, C2 `people:person-summary`, C3 `people:person-summaries`,
+C39 and C40 `people:registration-confirm`. Tokens are verified locally against the
 same JWKS as sessions; a session is refused there, and a service token on
-`/api/v1`. This service never obtains a token itself: its one outbound call,
-C5 to Organization, forwards the staff member's session.
+`/api/v1`. This service calls only Organization: C5 forwards the staff member's
+session, and C37, asked for whoever has none, uses a token of its own.
+
+### Registering online
+
+Someone sends the form of a gym whose page is on. Nobody is created: a row waits
+24 hours and a message carries a link. Confirming it, through Auth, creates the
+client or finds who already holds the address (017).
+
+| Setting | |
+|---|---|
+| `OUTBOX_KEY` | required: 32 bytes in base64; seals the message that carries the link while it waits |
+| `RATE_LIMIT_KEY` | required: 16 characters or more; addresses are counted by keyed hash, never in clear |
+| `CLIENT_PRIVACY_VERSION` | required: the version of the text the page shows |
+| `SERVICE_PRIVATE_KEY`, `SERVICE_KEY_ID`, `AUTH_TOKEN_URI` | this service's identity to Auth; without them registering answers `503` |
+| `TRUSTED_PROXIES` | whose `X-Forwarded-For` is believed; `loopback` by default |
+| `REGISTRATIONS_PER_SOURCE_HOUR`, `REGISTRATIONS_PER_EMAIL_HOUR`, `REGISTRATIONS_PER_GYM_HOUR` | 60, 5 and 300 |
+
+It also listens to `billing.enrollment.completed`, to know who registered online
+and was never enrolled. What it cannot read goes to
+`people.billing.enrollment-completed.dlq`.
 
 The operator port is separate rather than a path prefix so that "not publicly
 exposed" is something infrastructure enforces, not something configuration
@@ -49,14 +68,14 @@ promises. It refuses any staff session token, whatever permissions it carries.
 | Role | Rights |
 |------|--------|
 | `virtue_people_owner` | owns the tables, runs Flyway |
-| `virtue_people_app` | `SELECT`/`INSERT`/`UPDATE`. **Not** owner, **not** superuser, **no** `BYPASSRLS`, **no** `DELETE` |
+| `virtue_people_app` | `SELECT`/`INSERT`/`UPDATE`. **Not** owner, **not** superuser, **no** `BYPASSRLS`, **no** `DELETE` but on `registrations`, `registration_schedule` and `registration_messages` |
 
 **Granting `BYPASSRLS` to the application role removes every isolation guarantee
 in this service and breaks no functional test.** `DatabaseRoleTest` asserts its
 absence because nothing else would notice.
 
-Withholding `DELETE` makes Constitution VII structural: nothing here is ever
-destroyed, and a stray delete fails at the database rather than succeeding
+Withholding `DELETE` makes Constitution VII structural: no person, profile or
+event is ever destroyed (what nobody confirmed is not a record, and goes in a day), and a stray delete fails at the database rather than succeeding
 quietly.
 
 The migration creates the role only if it does not exist and never resets an
@@ -119,7 +138,11 @@ The code carries no comments (constitution, Principle X). What a change here cou
 - **`InternalTenantFilter` writes its refusal itself.** `sendError` re-enters the security chain and would answer `401` instead of `400`.
 - **`SET LOCAL` is applied just before a statement is created,** and `TenantScope` is only for provisioning, as in Organization.
 - **The tenant and the actor come only from the verified token,** and the operator credential is compared in constant time.
-- **The outbox drain leaves out rows that used up their attempts.** A full batch of them would stop every newer event.
+- **The outbox drain leaves out rows that used up their attempts.** A full batch of them would stop every newer event. Messages with a link are tried until the link expires, and their content is emptied once sent.
+- **Every address gets the same answer to a registration, after the same work** (`RegistrationEqualAnswersTest`). Only the message differs. The document is looked up when confirming, never when sending.
+- **`registration_schedule` and `registration_messages` have no row-level security** because the eraser and the limits run over every gym. They hold identifiers, dates and hashes, never a person.
+- **A correction code starts with the gym's id,** so the route needs no gym in its path; the whole code is what is kept as a hash.
+- **Confirming repeats its answer for 15 minutes:** if Auth fails after the client exists, pressing again finishes.
 
 ## What it does not do
 
@@ -128,4 +151,4 @@ The code carries no comments (constitution, Principle X). What a change here cou
   `NoAuthorizationSurfaceTest` checks the live routing table to keep it that way.
 - **Store membership, charge or payment history.** Membership and Billing owns
   it; a copy here would be a second source of truth.
-- **Delete anything.**
+- **Delete anyone.**

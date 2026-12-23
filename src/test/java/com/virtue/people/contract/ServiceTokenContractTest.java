@@ -39,6 +39,10 @@ class ServiceTokenContractTest extends IntegrationTestBase {
                 case "C36" -> put("/internal/v1/clients/{id}/email", UUID.randomUUID())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"new@example.com\"}");
+                case "C39" -> post("/internal/v1/registrations/resolve")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"link\":\"x\"}");
+                case "C40" -> post("/internal/v1/registrations/confirm")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"link\":\"x\"}");
                 case "C3" -> post("/internal/v1/people/summaries")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"clientIds\":[]}");
@@ -62,6 +66,8 @@ class ServiceTokenContractTest extends IntegrationTestBase {
                 new Contract("C2", "people:person-summary", "people:staff-active"),
                 new Contract("C35", "people:client-email-read", "people:person-summary"),
                 new Contract("C36", "people:client-email-set", "people:client-email-read"),
+                new Contract("C39", "people:registration-confirm", "people:client-email-set"),
+                new Contract("C40", "people:registration-confirm", "people:client-email-set"),
                 new Contract("C3", "people:person-summaries", "people:person-summary"),
                 new Contract("C22", "people:clients-list", "people:person-summaries"),
                 new Contract("C22 counts", "people:clients-list", "people:person-summaries"));

@@ -1,6 +1,7 @@
 package com.virtue.people.domain.client;
 
 import com.virtue.people.domain.person.ActivationStatus;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -9,6 +10,7 @@ import org.springframework.data.domain.Pageable;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface ClientRepository extends JpaRepository<Client, UUID> {
@@ -42,6 +44,29 @@ public interface ClientRepository extends JpaRepository<Client, UUID> {
             """)
     List<Client> search(UUID tenantId, ActivationStatus status, UUID branchId, String document,
             String email, String namePrefix, UUID after, Limit limit);
+
+    @Query("""
+            select c from Client c
+            where c.tenantId = :tenantId and c.registeredBy = SELF and c.enrolledAt is null and c.status = ACTIVE
+              and (:after is null
+                   or c.createdAt < (select a.createdAt from Client a where a.id = :after)
+                   or (c.createdAt = (select a.createdAt from Client a where a.id = :after) and c.id < :after))
+            order by c.createdAt desc, c.id desc
+            """)
+    List<Client> awaitingEnrollment(UUID tenantId, UUID after, Limit limit);
+
+    @Query("""
+            select count(c) from Client c
+            where c.tenantId = :tenantId and c.registeredBy = SELF and c.enrolledAt is null and c.status = ACTIVE
+            """)
+    long countAwaitingEnrollment(UUID tenantId);
+
+    @Modifying
+    @Query("""
+            update Client c set c.enrolledAt = :at
+            where c.tenantId = :tenantId and c.id = :clientId and (c.enrolledAt is null or c.enrolledAt > :at)
+            """)
+    int markEnrolled(UUID tenantId, UUID clientId, Instant at);
 
     @Query("""
             select c, p from Client c join Person p on p.id = c.userId

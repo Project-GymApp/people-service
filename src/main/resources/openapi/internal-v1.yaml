@@ -62,6 +62,67 @@ paths:
               schema:
                 $ref: '#/components/schemas/LoginIdentity'
 
+  /internal/v1/registrations/resolve:
+    post:
+      summary: C39 — what the link of a registration opens (Auth only, 017)
+      description: Changes nothing, however often it is opened.
+      parameters:
+        - $ref: '#/components/parameters/TenantHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationLink'
+      responses:
+        '200':
+          description: Whom confirming would register. For CLIENT and STAFF, the names are the record's.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [person, userId, firstName, lastName, email]
+                properties:
+                  person: { type: string, enum: [NEW, CLIENT, STAFF] }
+                  userId: { type: [string, 'null'], format: uuid }
+                  firstName: { type: string }
+                  lastName: { type: string }
+                  email: { type: string }
+        '404':
+          description: Used, expired, replaced, unknown, of another gym, or of someone inactive. One answer.
+
+  /internal/v1/registrations/confirm:
+    post:
+      summary: C40 — confirm a registration (Auth only, 017)
+      description: |
+        Creates the client, or adds the client profile to the person who holds
+        the address, or finds the client they already are. Repeats the same
+        answer for fifteen minutes.
+      parameters:
+        - $ref: '#/components/parameters/TenantHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationLink'
+      responses:
+        '200':
+          description: The client.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId, clientId, email, planId, branchId]
+                properties:
+                  userId: { type: string, format: uuid }
+                  clientId: { type: string, format: uuid }
+                  email: { type: string }
+                  planId: { type: [string, 'null'], format: uuid }
+                  branchId: { type: [string, 'null'], format: uuid }
+        '404':
+          description: As C39.
+
   /internal/v1/clients/{clientId}/email:
     get:
       summary: C35 — a client's login address (Auth only, 013)
@@ -432,6 +493,12 @@ components:
         clientStatus:
           type: [string, 'null']
           enum: [ACTIVE, INACTIVE, null]
+
+    RegistrationLink:
+      type: object
+      required: [link]
+      properties:
+        link: { type: string }
 
     PersonSummary:
       type: object

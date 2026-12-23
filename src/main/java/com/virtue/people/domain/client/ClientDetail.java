@@ -5,6 +5,7 @@ import com.virtue.people.domain.person.Person;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HexFormat;
 import java.util.Map;
@@ -28,6 +29,10 @@ public record ClientDetail(
         ActivationStatus status,
         UUID mainBranchId,
         LocalDate registrationDate,
+        RegisteredBy registeredBy,
+        Instant registeredAt,
+        Instant documentCheckedAt,
+        UUID documentCheckedByStaffId,
         String emergencyContactName,
         String emergencyContactPhone,
         String notes,
@@ -41,7 +46,8 @@ public record ClientDetail(
                 person.getGender(), person.getEmail(), person.getPhone(),
                 person.getAddress(), person.getCity(),
                 person.getStatus(), client.getStatus(), client.getMainBranchId(),
-                client.getRegistrationDate(), client.getEmergencyContactName(),
+                client.getRegistrationDate(), client.getRegisteredBy(), client.getCreatedAt(),
+                client.getDocumentCheckedAt(), client.getDocumentCheckedByStaffId(), client.getEmergencyContactName(),
                 client.getEmergencyContactPhone(), client.getNotes(), new TreeMap<>(customFields));
     }
 

@@ -168,6 +168,7 @@ class PersonDeactivationCascadeTest extends IntegrationTestBase {
 
     private List<String> eventsMentioning(UUID... ids) {
         return transactions.execute(status -> outbox.findAll().stream()
+                .filter(record -> record.getPayload() != null)
                 .filter(record -> {
                     for (UUID id : ids) {
                         if (record.getPayload().contains(id.toString())) {

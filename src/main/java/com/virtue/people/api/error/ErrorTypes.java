@@ -21,6 +21,13 @@ public final class ErrorTypes {
     public static final URI NO_TENANT_CONTEXT = URI.create(BASE + "no-tenant-context");
     public static final URI DEPENDENCY_UNAVAILABLE = URI.create(BASE + "dependency-unavailable");
 
+    public static final URI PAGE_NOT_FOUND = URI.create(BASE + "page-not-found");
+    public static final URI UNDER_AGE = URI.create(BASE + "under-age");
+    public static final URI PRIVACY_VERSION_STALE = URI.create(BASE + "privacy-version-stale");
+    public static final URI CORRECTION_CLOSED = URI.create(BASE + "correction-closed");
+    public static final URI NO_DOCUMENT = URI.create(BASE + "no-document");
+    public static final URI RATE_LIMITED = URI.create(BASE + "rate-limited");
+
     private ErrorTypes() {
     }
 }

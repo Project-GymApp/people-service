@@ -27,6 +27,10 @@ public final class TestTokens {
         return Base64.getEncoder().encodeToString(KEY_PAIR.getPublic().getEncoded());
     }
 
+    public static String privateKeyBase64() {
+        return Base64.getEncoder().encodeToString(KEY_PAIR.getPrivate().getEncoded());
+    }
+
     public static String forStaff(UUID tenantId, UUID staffId, String... permissions) {
         return sign(tenantId, staffId, List.of(permissions));
     }
@@ -37,7 +41,8 @@ public final class TestTokens {
 
     public static final String[] ALL_SCOPES = {"people:resolve-login", "people:staff-active",
             "people:person-summary", "people:person-summaries", "people:clients-list",
-            "people:client-email-read", "people:client-email-set"};
+            "people:client-email-read", "people:client-email-set",
+            "people:registration-confirm"};
 
     public static String serviceBearer() {
         return "Bearer " + forService("people", 300, ALL_SCOPES);

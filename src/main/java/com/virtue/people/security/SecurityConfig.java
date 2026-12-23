@@ -78,6 +78,24 @@ public class SecurityConfig {
 
     @Bean
     @Order(3)
+    public SecurityFilterChain publicFilterChain(HttpSecurity http, SourceAddress address,
+            @Value("${virtue.public.requests-per-source-hour}") int requestsPerHour) throws Exception {
+        return http
+                .securityMatcher("/public/v1/**")
+                .csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(new PublicLimitFilter(address, requestsPerHour), AuthorizationFilter.class)
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/public/v1/gyms/*/registration").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/public/v1/gyms/*/registrations",
+                                "/public/v1/registrations/correction").permitAll()
+                        .anyRequest().denyAll())
+                .build();
+    }
+
+    @Bean
+    @Order(4)
     public SecurityFilterChain internalFilterChain(HttpSecurity http,
             InternalTenantFilter internalTenantFilter) throws Exception {
         NimbusJwtDecoder serviceTokens = decoder();
@@ -105,6 +123,9 @@ public class SecurityConfig {
                                 .hasAuthority("SCOPE_people:person-summaries")
                         .requestMatchers(HttpMethod.GET, "/internal/v1/clients", "/internal/v1/clients/counts")
                                 .hasAuthority("SCOPE_people:clients-list")
+                        .requestMatchers(HttpMethod.POST, "/internal/v1/registrations/resolve",
+                                "/internal/v1/registrations/confirm")
+                                .hasAuthority("SCOPE_people:registration-confirm")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(serviceTokens)))
                 .addFilterAfter(internalTenantFilter, AuthorizationFilter.class)
@@ -112,7 +133,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    @Order(4)
+    @Order(5)
     public SecurityFilterChain clientFilterChain(HttpSecurity http,
             TenantAuthenticationFilter tenantFilter) throws Exception {
         NimbusJwtDecoder clientSessions = decoder();
@@ -129,7 +150,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    @Order(5)
+    @Order(6)
     public SecurityFilterChain applicationFilterChain(HttpSecurity http,
             TenantAuthenticationFilter tenantFilter) throws Exception {
         return http

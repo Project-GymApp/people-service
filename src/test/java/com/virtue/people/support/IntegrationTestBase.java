@@ -73,6 +73,10 @@ public abstract class IntegrationTestBase {
 
         registry.add("virtue.clients.organization.base-url",
                 () -> "http://localhost:" + FakeOrganization.start());
+        registry.add("virtue.service-credentials.token-uri",
+                () -> "http://localhost:" + FakeOrganization.start() + "/oauth/token");
+        registry.add("virtue.service-credentials.key-id", () -> "test-1");
+        registry.add("virtue.service-credentials.private-key", TestTokens::privateKeyBase64);
         registry.add("management.server.port", () -> String.valueOf(MANAGEMENT_PORT));
     }
 

@@ -2,6 +2,7 @@ package com.virtue.people.api.error;
 
 import com.virtue.people.config.CorrelationId;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +28,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ApiException.class)
     public ProblemDetail handle(ApiException e, HttpServletRequest request) {
         return problem(e.status(), e.title(), e.getMessage(), e.type().toString(), request);
+    }
+
+    @ExceptionHandler(InvalidFields.class)
+    public ProblemDetail handle(InvalidFields e, HttpServletRequest request) {
+        ProblemDetail problem = handle((ApiException) e, request);
+        problem.setProperty("errors", e.errors());
+        return problem;
+    }
+
+    @ExceptionHandler(TooManyRequests.class)
+    public ProblemDetail handle(TooManyRequests e, HttpServletRequest request, HttpServletResponse response) {
+        response.setHeader("Retry-After", String.valueOf(e.retryAfterSeconds()));
+        return handle((ApiException) e, request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

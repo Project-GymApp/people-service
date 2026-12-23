@@ -237,6 +237,7 @@ class BranchMoveTest extends IntegrationTestBase {
 
     private List<String> eventsFor(UUID profileId) {
         return transactions.execute(status -> outbox.findAll().stream()
+                .filter(record -> record.getPayload() != null)
                 .filter(record -> record.getPayload().contains(profileId.toString()))
                 .map(OutboxRecord::getEventType)
                 .toList());

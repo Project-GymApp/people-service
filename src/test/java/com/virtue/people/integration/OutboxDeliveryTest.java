@@ -86,6 +86,7 @@ class OutboxDeliveryTest extends IntegrationTestBase {
         UUID second = registerClient();
 
         List<OutboxRecord> events = transactions.execute(status -> outbox.findAll().stream()
+                .filter(record -> record.getKind() == OutboxRecord.Kind.EVENT)
                 .filter(record -> record.getPayload().contains(first.toString())
                         || record.getPayload().contains(second.toString()))
                 .toList());
@@ -112,6 +113,7 @@ class OutboxDeliveryTest extends IntegrationTestBase {
 
     private List<OutboxRecord> eventsFor(UUID id) {
         return transactions.execute(status -> outbox.findAll().stream()
+                .filter(record -> record.getKind() == OutboxRecord.Kind.EVENT)
                 .filter(record -> record.getPayload().contains(id.toString()))
                 .toList());
     }

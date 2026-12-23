@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Test;
 
 class SchemaAuditTest extends IntegrationTestBase {
 
-    private static final List<String> NOT_TENANT_SCOPED = List.of("outbox", "flyway_schema_history");
+    private static final List<String> NOT_TENANT_SCOPED = List.of("outbox", "flyway_schema_history",
+            "registration_schedule", "registration_messages");
 
     @Test
     @DisplayName("every table with a tenant_id has row-level security enabled and forced")

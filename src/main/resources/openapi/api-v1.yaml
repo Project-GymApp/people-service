@@ -166,6 +166,62 @@ paths:
           description: No session, or a staff session.
         '404':
           description: The client is not of this gym.
+  /api/v1/clients/awaiting-enrollment:
+    get:
+      summary: Those who registered online and were never enrolled (017 FR-030)
+      description: |
+        Active clients who registered themselves on the gym's page and have had
+        no enrollment, latest first. `limit` as in the search. Requires
+        `clients.read`.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 50, maximum: 200 }
+        - name: cursor
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: How many there are, and one page of them.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, items, nextCursor]
+                properties:
+                  total: { type: integer }
+                  nextCursor: { type: [string, 'null'] }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [clientId, displayName, email, phone, registeredAt, documentChecked, documentMatch]
+                      properties:
+                        clientId: { type: string, format: uuid }
+                        displayName: { type: string }
+                        email: { type: [string, 'null'] }
+                        phone: { type: [string, 'null'] }
+                        registeredAt: { type: string, format: date-time }
+                        documentChecked: { type: boolean }
+                        documentMatch:
+                          $ref: '#/components/schemas/DocumentMatch'
+
+  /api/v1/clients/{clientId}/document-check:
+    post:
+      summary: Record that staff checked the document (017 FR-031)
+      description: |
+        Keeps who and when, and dismisses the match with another record, if
+        there was one. Requires `clients.update`; `If-Match` as in the edit.
+      parameters:
+        - $ref: '#/components/parameters/ClientId'
+      responses:
+        '204':
+          description: Recorded.
+        '409':
+          description: '`no-document`: the client has no document and there is no match to dismiss.'
+        '412':
+          description: The record changed since it was read.
+
   /api/v1/clients/{clientId}:
     get:
       summary: Read a client
@@ -173,7 +229,12 @@ paths:
         - $ref: '#/components/parameters/ClientId'
       responses:
         '200':
-          description: The client, as this gym's staff see them.
+          description: |
+            The client, as this gym's staff see them. `registeredBy` says whether
+            staff registered them or they did (`STAFF`, `SELF`); `documentCheckedAt`
+            and `documentCheckedByStaffId`, who checked the document; and
+            `documentMatch`, whose document they gave on registering, null for
+            whoever may not read clients (017).
         '404':
           description: Unknown, or another gym's — indistinguishable.
     patch:
@@ -621,6 +682,16 @@ components:
       type: string
       enum: [ACTIVE, INACTIVE]
       description: The only lifecycle anything here has. There is no DELETED.
+
+    DocumentMatch:
+      type: [object, 'null']
+      description: The person who holds the document this client registered with.
+      required: [userId, clientId, staffId, displayName]
+      properties:
+        userId: { type: string, format: uuid }
+        clientId: { type: [string, 'null'], format: uuid }
+        staffId: { type: [string, 'null'], format: uuid }
+        displayName: { type: string }
 
     RegisterClient:
       type: object

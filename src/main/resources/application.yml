@@ -22,6 +22,9 @@ spring:
       # under 1. Set at connection start, outside any transaction.
       data-source-properties:
         options: "-c plan_cache_mode=force_custom_plan"
+        # The detail of a refused duplicate carries the email or the document,
+        # and Hibernate logs it.
+        logServerErrorDetail: false
 
   jpa:
     open-in-view: false
@@ -53,6 +56,16 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USERNAME:virtue}
     password: ${RABBITMQ_PASSWORD:local_dev_only}
+    # What cannot be handled after these attempts goes to the dead-letter queue.
+    listener:
+      simple:
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 5
+          initial-interval: 1s
+          multiplier: 3
+          max-interval: 60s
 
   threads:
     virtual:
@@ -97,6 +110,32 @@ virtue:
     port: ${OPERATOR_PORT:9082}
     credential: ${OPERATOR_CREDENTIAL:}
 
+  # This service's own identity when it asks Auth for a token to call
+  # Organization. The private key is the one Auth holds the public half of, as
+  # people.<key-id>.pem. Unset, the service starts and answers 503 to whoever
+  # tries to register.
+  service-credentials:
+    client-id: people
+    key-id: ${SERVICE_KEY_ID:}
+    private-key: ${SERVICE_PRIVATE_KEY:}
+    token-uri: ${AUTH_TOKEN_URI:http://localhost:8083/internal/v1/oauth/token}
+
+  # What is answered without a session. Whose X-Forwarded-For is believed:
+  # loopback, linklocal, uniquelocal, or addresses separated by commas.
+  public:
+    trusted-proxies: ${TRUSTED_PROXIES:loopback}
+    requests-per-source-hour: ${PUBLIC_READS_PER_SOURCE_HOUR:600}
+
+  # The version must be the one of the text the page shows; another is refused.
+  # The key turns addresses into hashes: changing it forgets the last hour.
+  registration:
+    privacy-version: ${CLIENT_PRIVACY_VERSION}
+    limit-key: ${RATE_LIMIT_KEY}
+    messages-per-source-hour: ${REGISTRATIONS_PER_SOURCE_HOUR:60}
+    messages-per-email-hour: ${REGISTRATIONS_PER_EMAIL_HOUR:5}
+    messages-per-gym-hour: ${REGISTRATIONS_PER_GYM_HOUR:300}
+    erase-interval: 30s
+
   clients:
     organization:
       base-url: ${ORGANIZATION_BASE_URL:http://organization-service:8081}
@@ -105,6 +144,8 @@ virtue:
       timeout: ${ORGANIZATION_TIMEOUT:2s}
 
   outbox:
+    # 32 bytes in base64: what seals a message that carries a link while it waits.
+    key: ${OUTBOX_KEY}
     relay:
       enabled: true
       # 5s poll and 10 attempts is what puts the activity staleness bound at
@@ -131,6 +172,11 @@ spring:
 virtue:
   operator:
     credential: local_dev_only
+  registration:
+    privacy-version: "2026-12"
+    limit-key: local_dev_only_limit_key
+  outbox:
+    key: bG9jYWxfZGV2X29ubHlfb3V0Ym94X2tleV8zMmJ5dGU=
 
 logging:
   level:
@@ -144,11 +190,20 @@ spring:
   docker:
     compose:
       enabled: false
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
 
 virtue:
   operator:
     credential: test_operator_credential
+  registration:
+    privacy-version: "2026-12"
+    limit-key: test_only_limit_key
+    erase-interval: 1h
   outbox:
+    key: dGVzdF9vbmx5X291dGJveF9rZXlfb2ZfMzJfYnl0ZXM=
     relay:
       # The relay exists so tests can drive drain() directly; the interval keeps
       # the schedule from firing between an assertion and the next.

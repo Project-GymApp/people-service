@@ -104,6 +104,7 @@ class ContractResponseLeakTest extends IntegrationTestBase {
     @DisplayName("no event payload carries personal detail")
     void eventsCarryNoPersonalDetail() {
         List<String> payloads = transactions.execute(status -> outbox.findAll().stream()
+                .filter(record -> record.getPayload() != null)
                 .map(OutboxRecord::getPayload)
                 .toList());
 

@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -127,6 +128,44 @@ public class PersonFieldService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public List<PersonField> askedWhenRegistering() {
+        return list(ActivationStatus.ACTIVE).stream()
+                .filter(PersonField::isRequired)
+                .filter(PersonField::isVisible)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, String> answersAsked(Map<String, String> given) {
+        Map<String, String> answers = new TreeMap<>();
+        for (PersonField field : askedWhenRegistering()) {
+            String answer = given == null ? null : given.get(field.getName());
+            answers.put(field.getName(), answer == null ? "" : answer.strip());
+        }
+        return answers;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, String> problemsRegistering(Map<String, String> answers) {
+        Map<String, String> problems = new TreeMap<>();
+        for (PersonField field : askedWhenRegistering()) {
+            problemWith(field, answers.get(field.getName())).ifPresent(p -> problems.put(field.getName(), p));
+        }
+        return problems;
+    }
+
+    @Transactional
+    public void recordAccepted(UUID userId, Map<String, String> answers) {
+        UUID tenantId = TenantContext.require();
+        for (PersonField field : list(ActivationStatus.ACTIVE)) {
+            String answer = answers.get(field.getName());
+            if (answer != null && problemWith(field, answer).isEmpty()) {
+                values.save(PersonFieldValue.record(tenantId, userId, field.getId(), answer));
+            }
+        }
+    }
+
     private void requireMandatoryAnswers(java.util.Collection<PersonField> active,
             Map<String, String> given) {
         List<String> missing = active.stream()
@@ -159,49 +198,34 @@ public class PersonFieldService {
     }
 
     private void validate(PersonField field, String value) {
+        problemWith(field, value).ifPresent(problem -> {
+            throw ApiException.ruleViolated(field.getLabel() + " " + problem
+                    + (problem.startsWith("must be one of") ? "" : "."));
+        });
+    }
+
+    private Optional<String> problemWith(PersonField field, String value) {
         if (value == null || value.isBlank()) {
-            if (field.isRequired()) {
-                throw ApiException.ruleViolated(field.getLabel() + " is required.");
-            }
-            return;
+            return field.isRequired() ? Optional.of("is required") : Optional.empty();
         }
-        switch (field.getType()) {
-            case NUMBER -> parseNumber(field, value);
-            case DATE -> parseDate(field, value);
-            case BOOLEAN -> parseBoolean(field, value);
-            case SINGLE_CHOICE -> requireOneOfTheChoices(field, value);
-            case TEXT -> {
-            }
-        }
+        return switch (field.getType()) {
+            case NUMBER -> parses(Double::parseDouble, value) ? Optional.empty() : Optional.of("must be a number");
+            case DATE -> parses(LocalDate::parse, value) ? Optional.empty()
+                    : Optional.of("must be a date (YYYY-MM-DD)");
+            case BOOLEAN -> value.equalsIgnoreCase("true") || value.equalsIgnoreCase("false")
+                    ? Optional.empty() : Optional.of("must be true or false");
+            case SINGLE_CHOICE -> choicesOf(field).contains(value) ? Optional.empty()
+                    : Optional.of("must be one of: " + String.join(", ", choicesOf(field)));
+            case TEXT -> Optional.empty();
+        };
     }
 
-    private void parseNumber(PersonField field, String value) {
+    private static boolean parses(Function<String, ?> parser, String value) {
         try {
-            Double.parseDouble(value);
-        } catch (NumberFormatException e) {
-            throw ApiException.ruleViolated(field.getLabel() + " must be a number.");
-        }
-    }
-
-    private void parseDate(PersonField field, String value) {
-        try {
-            LocalDate.parse(value);
-        } catch (DateTimeParseException e) {
-            throw ApiException.ruleViolated(field.getLabel() + " must be a date (YYYY-MM-DD).");
-        }
-    }
-
-    private void parseBoolean(PersonField field, String value) {
-        if (!value.equalsIgnoreCase("true") && !value.equalsIgnoreCase("false")) {
-            throw ApiException.ruleViolated(field.getLabel() + " must be true or false.");
-        }
-    }
-
-    private void requireOneOfTheChoices(PersonField field, String value) {
-        List<String> choices = choicesOf(field);
-        if (!choices.contains(value)) {
-            throw ApiException.ruleViolated(
-                    field.getLabel() + " must be one of: " + String.join(", ", choices));
+            parser.apply(value);
+            return true;
+        } catch (NumberFormatException | DateTimeParseException e) {
+            return false;
         }
     }
 

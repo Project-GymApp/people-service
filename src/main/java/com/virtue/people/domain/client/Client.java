@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 @Entity
@@ -42,6 +43,28 @@ public class Client {
     @Column(nullable = false)
     private ActivationStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "registered_by", nullable = false)
+    private RegisteredBy registeredBy = RegisteredBy.STAFF;
+
+    @Column(name = "privacy_version")
+    private String privacyVersion;
+
+    @Column(name = "privacy_accepted_at")
+    private Instant privacyAcceptedAt;
+
+    @Column(name = "document_match_user_id")
+    private UUID documentMatchUserId;
+
+    @Column(name = "document_checked_at")
+    private Instant documentCheckedAt;
+
+    @Column(name = "document_checked_by_staff_id")
+    private UUID documentCheckedByStaffId;
+
+    @Column(name = "enrolled_at")
+    private Instant enrolledAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -65,6 +88,16 @@ public class Client {
         client.status = ActivationStatus.ACTIVE;
         client.createdAt = Instant.now();
         client.updatedAt = client.createdAt;
+        return client;
+    }
+
+    public static Client registerThemself(UUID tenantId, UUID userId, UUID mainBranchId,
+            String privacyVersion, Instant privacyAcceptedAt, UUID documentMatchUserId) {
+        Client client = register(tenantId, userId, mainBranchId, null, null, null);
+        client.registeredBy = RegisteredBy.SELF;
+        client.privacyVersion = privacyVersion;
+        client.privacyAcceptedAt = privacyAcceptedAt;
+        client.documentMatchUserId = documentMatchUserId;
         return client;
     }
 
@@ -138,6 +171,28 @@ public class Client {
 
     public boolean isActive() {
         return status == ActivationStatus.ACTIVE;
+    }
+
+    public RegisteredBy getRegisteredBy() {
+        return registeredBy;
+    }
+
+    public void checkDocument(UUID staffId) {
+        this.documentCheckedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        this.documentCheckedByStaffId = staffId;
+        this.documentMatchUserId = null;
+    }
+
+    public Instant getDocumentCheckedAt() {
+        return documentCheckedAt;
+    }
+
+    public UUID getDocumentCheckedByStaffId() {
+        return documentCheckedByStaffId;
+    }
+
+    public UUID getDocumentMatchUserId() {
+        return documentMatchUserId;
     }
 
     public Instant getCreatedAt() {

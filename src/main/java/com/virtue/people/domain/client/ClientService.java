@@ -8,6 +8,7 @@ import com.virtue.people.domain.person.PersonEvents;
 import com.virtue.people.domain.person.PersonRepository;
 import com.virtue.people.domain.person.PersonUniqueness;
 import com.virtue.people.security.TenantContext;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,18 +57,28 @@ public class ClientService {
 
         Client client;
         try {
-            client = clients.saveAndFlush(Client.register(tenantId, person.getId(),
+            client = add(Client.register(tenantId, person.getId(),
                     validatedBranchId, details.emergencyContactName(),
-                    details.emergencyContactPhone(), details.notes()));
+                    details.emergencyContactPhone(), details.notes()), person);
         } catch (DataIntegrityViolationException e) {
             throw PersonUniqueness.translate(e);
         }
 
         fields.record(person.getId(), customFields, true);
-
-        events.clientRegistered(client.getId(), person.getId(), person.displayName(),
-                validatedBranchId);
         return new Registration(client.getId(), person.getId(), client.getRegistrationDate());
+    }
+
+    @Transactional
+    public Client registerThemself(Person person, Accepted accepted) {
+        return add(Client.registerThemself(person.getTenantId(), person.getId(), accepted.branchId(),
+                accepted.privacyVersion(), accepted.privacyAcceptedAt(), accepted.documentMatchUserId()), person);
+    }
+
+    private Client add(Client client, Person person) {
+        Client added = clients.saveAndFlush(client);
+        events.clientRegistered(added.getId(), person.getId(), person.displayName(), added.getMainBranchId(),
+                added.getRegisteredBy());
+        return added;
     }
 
     @Transactional
@@ -153,7 +164,7 @@ public class ClientService {
         return ClientDetail.of(client, person, fields.valuesFor(person.getId()));
     }
 
-    private void requireVersion(UUID clientId, String ifMatch) {
+    void requireVersion(UUID clientId, String ifMatch) {
         if (ifMatch == null || ifMatch.isBlank()) {
             return;
         }
@@ -236,6 +247,10 @@ public class ClientService {
         boolean touchesProfile() {
             return emergencyContactName != null || emergencyContactPhone != null || notes != null;
         }
+    }
+
+    public record Accepted(UUID branchId, String privacyVersion, Instant privacyAcceptedAt,
+            UUID documentMatchUserId) {
     }
 
     public record Registration(UUID clientId, UUID userId, LocalDate registrationDate) {

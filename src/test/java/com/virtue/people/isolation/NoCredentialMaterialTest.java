@@ -38,8 +38,10 @@ class NoCredentialMaterialTest extends IntegrationTestBase {
         }
 
         assertThat(offending)
-                .as("credential material belongs to the Auth Service and nowhere else")
-                .isEmpty();
+                .as("credential material belongs to the Auth Service and nowhere else; a registration that waits "
+                        + "keeps the fingerprints of its link and of the addresses it counts")
+                .containsExactlyInAnyOrder("registrations.link_hash", "registrations.correction_hash",
+                        "registration_messages.source_hash", "registration_messages.email_hash");
     }
 
     @Test

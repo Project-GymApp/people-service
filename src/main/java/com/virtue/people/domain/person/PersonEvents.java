@@ -1,5 +1,6 @@
 package com.virtue.people.domain.person;
 
+import com.virtue.people.domain.client.RegisteredBy;
 import com.virtue.people.events.DomainEvent;
 import com.virtue.people.events.OutboxWriter;
 import com.virtue.people.security.CurrentActor;
@@ -17,12 +18,19 @@ public class PersonEvents {
         this.outbox = outbox;
     }
 
-    public void clientRegistered(UUID clientId, UUID userId, String displayName, UUID branchId) {
-        publish("people.client.registered", Map.of(
+    public void clientRegistered(UUID clientId, UUID userId, String displayName, UUID branchId,
+            RegisteredBy registeredBy) {
+        Map<String, Object> payload = Map.of(
                 "clientId", clientId.toString(),
                 "userId", userId.toString(),
                 "displayName", displayName,
-                "mainBranchId", branchId == null ? "" : branchId.toString()));
+                "mainBranchId", branchId == null ? "" : branchId.toString(),
+                "registeredBy", registeredBy.name());
+        if (registeredBy == RegisteredBy.SELF) {
+            outbox.append(DomainEvent.clientAction("people.client.registered", TenantContext.require(), payload));
+        } else {
+            publish("people.client.registered", payload);
+        }
     }
 
     public void clientUpdated(UUID clientId, java.util.List<String> changedFields) {
@@ -35,6 +43,10 @@ public class PersonEvents {
         outbox.append(DomainEvent.clientAction("people.client.updated", TenantContext.require(), Map.of(
                 "clientId", clientId.toString(),
                 "changedFields", java.util.List.of("person"))));
+    }
+
+    public void clientDocumentChecked(UUID clientId) {
+        publish("people.client.documentChecked", Map.of("clientId", clientId.toString()));
     }
 
     public void clientDeactivated(UUID clientId) {

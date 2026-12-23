@@ -238,6 +238,7 @@ class StaffLifecycleTest extends IntegrationTestBase {
 
     private List<String> eventTypesFor(UUID staffId) {
         return transactions.execute(status -> outbox.findAll().stream()
+                .filter(record -> record.getPayload() != null)
                 .filter(record -> record.getPayload().contains(staffId.toString()))
                 .map(OutboxRecord::getEventType)
                 .toList());
@@ -245,6 +246,7 @@ class StaffLifecycleTest extends IntegrationTestBase {
 
     private long unpublishedCountFor(UUID staffId) {
         return transactions.execute(status -> outbox.findAll().stream()
+                .filter(record -> record.getPayload() != null)
                 .filter(record -> record.getPayload().contains(staffId.toString()))
                 .filter(record -> record.getPublishedAt() == null)
                 .count());

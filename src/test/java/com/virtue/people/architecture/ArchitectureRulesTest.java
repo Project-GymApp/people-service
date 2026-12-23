@@ -108,11 +108,12 @@ class ArchitectureRulesTest {
     }
 
     @Test
-    @DisplayName("this service listens to no messages")
-    void noMessageListenersExist() {
-        noMethods().should().beAnnotatedWith(
+    @DisplayName("this service listens to one message: that someone was enrolled")
+    void onlyEnrollmentsAreListenedTo() {
+        noMethods().that().areDeclaredInClassesThat()
+                .doNotHaveSimpleName("EnrollmentCompletedConsumer").should().beAnnotatedWith(
                         org.springframework.amqp.rabbit.annotation.RabbitListener.class)
-                .because("this service publishes; it consumes nothing in the MVP")
+                .because("who was enrolled is all this service learns from another (017 R-1323)")
                 .allowEmptyShould(true)
                 .check(classes);
     }
